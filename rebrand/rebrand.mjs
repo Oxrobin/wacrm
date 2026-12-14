@@ -69,6 +69,19 @@ must("package.json");
   note(rel, changed, "app name");
 }
 
+// 1b) Chinese language file, if it exists (made by add-chinese.mjs)
+{
+  const rel = "messages/zh.json";
+  if (fs.existsSync(file(rel))) {
+    const zh = JSON.parse(fs.readFileSync(file(rel), "utf8"));
+    let changed = false;
+    if (zh.Sidebar && zh.Sidebar.title !== BRAND_NAME) { zh.Sidebar.title = BRAND_NAME; changed = true; }
+    if (zh.SignupPage && zh.SignupPage.desc !== `开始使用 ${BRAND_NAME}`) { zh.SignupPage.desc = `开始使用 ${BRAND_NAME}`; changed = true; }
+    if (changed) fs.writeFileSync(file(rel), JSON.stringify(zh, null, 2) + "\n", "utf8");
+    note(rel, changed, "app name (Chinese)");
+  }
+}
+
 // 2) Logo file
 {
   const src = path.join(HERE, "brand-logo.svg");

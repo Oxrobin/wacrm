@@ -3,6 +3,7 @@
 // instead showed "R$2,500" in a Portuguese build and could differ between
 // server and browser (hydration mismatch). Unset keeps the runtime default.
 const BY_APP_LOCALE: Record<string, string> = {
+  zh: "zh-CN",
   pt: "pt-BR",
   en: "en-US",
   es: "es",
