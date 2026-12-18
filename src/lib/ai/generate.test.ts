@@ -18,6 +18,7 @@ function config(overrides: Partial<AiConfig> = {}): AiConfig {
     autoReplyEnabled: false,
     autoReplyMaxPerConversation: 3,
     handoffAgentId: null,
+    handoffMessage: 'A colleague will reply.',
     embeddingsApiKey: null,
     ...overrides,
   }

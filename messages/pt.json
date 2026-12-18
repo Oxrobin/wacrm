@@ -2261,8 +2261,8 @@
       "enableAssistantDesc": "Controle geral. Ativa o botão “Redigir uma resposta com IA” na caixa de entrada.",
       "autoReply": "Responder automaticamente a mensagens recebidas",
       "autoReplyDesc": "O bot responde automaticamente a novas mensagens recebidas (apenas quando nenhum fluxo as trata e nenhum agente está atribuído). Transfere para um humano quando não consegue ajudar.",
-      "maxAutoReplies": "Máximo de respostas automáticas por conversa",
-      "maxAutoRepliesDesc": "Após esta quantidade de respostas do bot em uma mesma conversa, o bot fica em silêncio.",
+      "maxAutoReplies": "Max AI replies before handoff",
+      "maxAutoRepliesDesc": "After this many bot replies in one chat, the next customer message gets the handoff message and a human takes over.",
       "handoffTo": "Transferir para",
       "handoffToDesc": "Quando o bot não consegue ajudar — ou atinge o limite de respostas — ele pausa e encaminha a conversa para aqui, com uma breve nota do que aconteceu.",
       "handoffQueue": "Fila sem atribuição (qualquer agente pode assumir)",
@@ -2277,7 +2277,9 @@
       "providerOpenAiCompatible": "API compatível com OpenAI",
       "baseUrl": "URL base",
       "baseUrlHint": "URL base da API compatível com OpenAI, por exemplo https://api.groq.com/openai/v1. O caminho /chat/completions é adicionado automaticamente, a menos que você informe esse caminho.",
-      "missingBaseUrl": "Informe a URL base da API compatível com OpenAI."
+      "missingBaseUrl": "Informe a URL base da API compatível com OpenAI.",
+      "handoffMessage": "Handoff message",
+      "handoffMessageDesc": "Sent once when the bot hands over, translated into the customer’s language. Keep it short. Leave it empty to use the default."
     },
     "aiKnowledge": {
       "loadFailed": "Falha ao carregar a base de conhecimento",
@@ -2464,7 +2466,8 @@
       "placeholder": "Digite uma mensagem de cliente…",
       "notConfigured": "Nenhum agente configurado ainda — conclua a Configuração primeiro.",
       "noReply": "Não foi possível obter uma resposta.",
-      "unreachable": "Não foi possível conectar ao agente."
+      "unreachable": "Não foi possível conectar ao agente.",
+      "handedOffPlaceholder": "Handed off. Reset to test again."
     },
     "usage": {
       "title": "Uso de tokens",
@@ -2976,7 +2979,8 @@
       },
       "translateFailed": "Could not translate the message.",
       "translateTooLong": "Text is too long to translate (over {max} characters).",
-      "customerLanguageUnknown": "Could not work out the customer's language."
+      "customerLanguageUnknown": "Could not work out the customer's language.",
+      "handoffMessageTooLong": "Handoff message is too long (over {max} characters)."
     },
     "automations": {
       "copyName": "{name} (Cópia)",

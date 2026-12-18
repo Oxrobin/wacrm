@@ -20,6 +20,8 @@ export function AiPlayground({ onGoToSetup }: { onGoToSetup?: () => void }) {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // The live bot goes silent after handing off, so the test ends here too.
+  const handedOff = turns[turns.length - 1]?.handoff === true;
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
@@ -27,7 +29,7 @@ export function AiPlayground({ onGoToSetup }: { onGoToSetup?: () => void }) {
 
   const send = async () => {
     const text = input.trim();
-    if (!text || sending) return;
+    if (!text || sending || handedOff) return;
 
     const next: Turn[] = [...turns, { role: 'user', content: text }];
     setTurns(next);
@@ -177,14 +179,15 @@ export function AiPlayground({ onGoToSetup }: { onGoToSetup?: () => void }) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={t('placeholder')}
+          placeholder={handedOff ? t('handedOffPlaceholder') : t('placeholder')}
+          disabled={handedOff}
           rows={1}
-          className="flex-1 resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none focus:border-primary/50"
+          className="disabled:cursor-not-allowed disabled:opacity-60 flex-1 resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none focus:border-primary/50"
         />
         <Button
           size="sm"
           onClick={send}
-          disabled={!input.trim() || sending}
+          disabled={!input.trim() || sending || handedOff}
           className="h-9 w-9 shrink-0 p-0"
         >
           {sending ? (

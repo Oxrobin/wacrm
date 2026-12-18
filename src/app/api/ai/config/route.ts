@@ -11,6 +11,11 @@ import { embedTexts } from '@/lib/ai/embeddings'
 import { AiError, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
+import {
+  DEFAULT_HANDOFF_MESSAGE,
+  DEFAULT_MAX_AUTO_REPLIES,
+  HANDOFF_MESSAGE_MAX_CHARS,
+} from '@/lib/ai/defaults'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -35,7 +40,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key',
+        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, handoff_message, api_key, embeddings_api_key',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -100,7 +105,7 @@ export async function POST(request: Request) {
     const autoReplyEnabled = body.auto_reply_enabled === true
 
     let maxPer = Number(body.auto_reply_max_per_conversation)
-    if (!Number.isFinite(maxPer)) maxPer = 3
+    if (!Number.isFinite(maxPer)) maxPer = DEFAULT_MAX_AUTO_REPLIES
     maxPer = Math.min(20, Math.max(1, Math.floor(maxPer)))
 
     // Handoff routing target for auto-reply. A non-empty string must be a
@@ -121,6 +126,19 @@ export async function POST(request: Request) {
       if (!member) return bad(t('ai.handoffNotMember'))
       handoffAgentId = rawHandoff
     }
+
+    // Blank, or the default text itself, is stored as null so the account
+    // keeps following the default. Absent → left unchanged.
+    const handoffMessageProvided = 'handoff_message' in body
+    const rawHandoffMessage =
+      typeof body.handoff_message === 'string' ? body.handoff_message.trim() : ''
+    if (rawHandoffMessage.length > HANDOFF_MESSAGE_MAX_CHARS) {
+      return bad(t('ai.handoffMessageTooLong', { max: HANDOFF_MESSAGE_MAX_CHARS }))
+    }
+    const handoffMessage =
+      rawHandoffMessage && rawHandoffMessage !== DEFAULT_HANDOFF_MESSAGE
+        ? rawHandoffMessage
+        : null
 
     const rawKey = typeof body.api_key === 'string' ? body.api_key.trim() : ''
 
@@ -191,6 +209,7 @@ export async function POST(request: Request) {
           autoReplyEnabled,
           autoReplyMaxPerConversation: maxPer,
           handoffAgentId: null,
+          handoffMessage: DEFAULT_HANDOFF_MESSAGE,
           embeddingsApiKey: null,
         })
       } catch (err) {
@@ -235,6 +254,7 @@ export async function POST(request: Request) {
     // Only touch the handoff target when the form actually sent the field,
     // so a partial save (e.g. flipping a toggle) doesn't wipe it.
     if (handoffProvided) shared.handoff_agent_id = handoffAgentId
+    if (handoffMessageProvided) shared.handoff_message = handoffMessage
     if (rawEmbeddingsKey) {
       shared.embeddings_api_key = encrypt(rawEmbeddingsKey)
     } else if (clearEmbeddingsKey) {

@@ -5,8 +5,10 @@ import { retrieveKnowledge } from './knowledge'
 import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
+import { composeHandoffMessage } from './handoff-message'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
+import type { AiConfig, ChatMessage } from './types'
 import {
   engineSendText,
   loadAccountMetaCredentials,
@@ -40,8 +42,11 @@ interface DispatchArgs {
  *   - AI off / auto-reply disabled for the account
  *   - a human agent is assigned (they own the thread)
  *   - auto-reply was disabled for this conversation (prior handoff)
- *   - the per-conversation reply cap is reached
  *   - there's nothing to reply to
+ *
+ * When the reply cap is used up, or the model can't help, the customer
+ * gets one handoff message instead of a reply and a human takes over
+ * (see `handOff`).
  *
  * The 24h WhatsApp session window is inherently open here — we're
  * reacting to a customer message that just landed — so no separate
@@ -89,10 +94,6 @@ export async function dispatchInboundToAiReply(
     if (convErr || !conv) return
     if (conv.assigned_agent_id) return // a human owns this thread
     if (conv.ai_autoreply_disabled) return // handed off / turned off here
-    // Cheap early-out; the authoritative cap check is the atomic claim
-    // below (this read can race a concurrent inbound).
-    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
-
     const messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
 
@@ -120,6 +121,22 @@ export async function dispatchInboundToAiReply(
     // best-effort: a failed indicator must never cost us the reply.
     if (inboundMessageId) {
       await showTypingIndicator(db, accountId, inboundMessageId)
+    }
+
+    const handoffArgs: HandoffArgs = {
+      ...args,
+      db,
+      config,
+      messages,
+      replyCount: conv.ai_reply_count ?? 0,
+    }
+
+    // All replies used up, so this one goes to a human without asking the
+    // model for an answer. The authoritative cap check is the atomic claim
+    // below (this read can race a concurrent inbound).
+    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) {
+      await handOff(handoffArgs)
+      return
     }
 
     // Ground the reply in the account's knowledge base (best-effort).
@@ -157,30 +174,7 @@ export async function dispatchInboundToAiReply(
     })
 
     if (handoff || !text) {
-      // The model can't (or shouldn't) answer — stop auto-replying on
-      // this thread and hand it to a human. We (a) pause the bot here
-      // (sticky until re-enabled), (b) route the conversation to the
-      // configured handoff agent — null leaves it in the shared queue —
-      // and (c) leave a short internal note so whoever picks it up has
-      // context. Assigning fires the `on_conversation_assigned` trigger,
-      // which notifies the agent.
-      const summary = buildHandoffSummary({
-        messages,
-        replyCount: conv.ai_reply_count ?? 0,
-      })
-      await db
-        .from('conversations')
-        .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
-        .eq('id', conversationId)
-      // Only set the assignee when a target is configured AND the thread
-      // isn't already owned — never stomp an existing human assignment.
-      if (config.handoffAgentId) {
-        await db
-          .from('conversations')
-          .update({ assigned_agent_id: config.handoffAgentId })
-          .eq('id', conversationId)
-          .is('assigned_agent_id', null)
-      }
+      await handOff(handoffArgs)
       return
     }
 
@@ -193,8 +187,9 @@ export async function dispatchInboundToAiReply(
 
     // Atomically claim a reply slot: the cap check + increment happen in
     // one UPDATE, so concurrent inbounds can never overshoot the cap. If
-    // another inbound just took the last slot, `claimed` is false and we
-    // skip the send. (We consume a slot slightly before the send lands —
+    // another inbound just took the last slot, `claimed` is false and this
+    // message becomes the handoff; if a human took over meanwhile, `handOff`
+    // does nothing. (We consume a slot slightly before the send lands —
     // fail-safe: under-reply rather than over-reply.)
     const { data: claimed, error: claimErr } = await db.rpc(
       'claim_ai_reply_slot',
@@ -211,7 +206,10 @@ export async function dispatchInboundToAiReply(
       console.error('[ai auto-reply] claim_ai_reply_slot failed:', claimErr)
       return
     }
-    if (claimed !== true) return
+    if (claimed !== true) {
+      await handOff(handoffArgs)
+      return
+    }
 
     await engineSendText({
       accountId,
@@ -224,6 +222,72 @@ export async function dispatchInboundToAiReply(
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
   }
+}
+
+interface HandoffArgs extends DispatchArgs {
+  db: ReturnType<typeof supabaseAdmin>
+  config: AiConfig
+  messages: ChatMessage[]
+  replyCount: number
+}
+
+/**
+ * Stop the bot on this conversation and pass it to a human: pause it
+ * (sticky until resumed), leave an internal note, route to the configured
+ * agent (null leaves it in the shared queue), and tell the customer once,
+ * in their language, that a colleague will reply.
+ *
+ * The claim comes first and is atomic. It does nothing when a human
+ * already owns the conversation, and lets only one caller send. If the
+ * send then fails, the human still has the conversation, and we don't
+ * risk telling the customer twice.
+ */
+async function handOff(args: HandoffArgs): Promise<void> {
+  const { db, config, messages, accountId, conversationId } = args
+
+  const { data: shouldSend, error } = await db.rpc('claim_ai_handoff', {
+    p_conversation_id: conversationId,
+    p_summary: buildHandoffSummary({ messages, replyCount: args.replyCount }),
+  })
+  if (error) {
+    console.error('[ai auto-reply] claim_ai_handoff failed:', error)
+    return
+  }
+  if (typeof shouldSend !== 'boolean') return
+
+  // Assigning fires the `on_conversation_assigned` trigger, which notifies
+  // the agent. Never stomp an assignment a human just made.
+  if (config.handoffAgentId) {
+    await db
+      .from('conversations')
+      .update({ assigned_agent_id: config.handoffAgentId })
+      .eq('id', conversationId)
+      .is('assigned_agent_id', null)
+  }
+  if (!shouldSend) return
+
+  const { text, usage } = await composeHandoffMessage({ config, messages })
+  for (const entry of usage) {
+    void logAiUsage(db, {
+      accountId,
+      conversationId,
+      mode: 'translate',
+      provider: config.provider,
+      model: config.model,
+      usage: entry,
+    })
+  }
+
+  // Deliberately not flagged `aiGenerated`: that would count as a reply
+  // and drop the customer from the dashboard's "waiting" queue at the very
+  // moment we promised them a human.
+  await engineSendText({
+    accountId,
+    userId: args.configOwnerUserId,
+    conversationId,
+    contactId: args.contactId,
+    text,
+  })
 }
 
 async function hasNewerInbound(

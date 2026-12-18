@@ -2261,8 +2261,8 @@
       "enableAssistantDesc": "Master switch. Turns on the “Draft with AI” button in the inbox.",
       "autoReply": "Auto-reply to inbound messages",
       "autoReplyDesc": "The bot answers new inbound messages automatically (only when no flow handles them and no agent is assigned). Hands off to a human when it can’t help.",
-      "maxAutoReplies": "Max auto-replies per conversation",
-      "maxAutoRepliesDesc": "After this many bot replies in one thread, the bot goes quiet.",
+      "maxAutoReplies": "转交人工前的 AI 回复上限",
+      "maxAutoRepliesDesc": "AI 在一个会话中回复达到此次数后，客户的下一条消息将收到转交消息，并由人工接手。",
       "handoffTo": "Hand off to",
       "handoffToDesc": "When the bot can’t help — or hits the reply cap — it pauses and routes the chat here, with a short note on what happened.",
       "handoffQueue": "Unassigned queue (any agent can pick it up)",
@@ -2277,7 +2277,9 @@
       "providerOpenAiCompatible": "OpenAI-compatible API",
       "baseUrl": "Base URL",
       "baseUrlHint": "Base URL for the OpenAI-compatible API, for example https://api.groq.com/openai/v1. /chat/completions is added automatically unless you include that path yourself.",
-      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API."
+      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API.",
+      "handoffMessage": "转交消息",
+      "handoffMessageDesc": "AI 转交人工时发送一次，并自动翻译成客户的语言。请保持简短。留空则使用默认内容。"
     },
     "aiKnowledge": {
       "loadFailed": "Failed to load knowledge base",
@@ -2464,7 +2466,8 @@
       "placeholder": "输入一条客户消息…",
       "notConfigured": "尚未配置 AI 助手——请先完成设置。",
       "noReply": "未能获取回复。",
-      "unreachable": "无法连接 AI 助手。"
+      "unreachable": "无法连接 AI 助手。",
+      "handedOffPlaceholder": "已转交人工。点击“重置”可重新测试。"
     },
     "usage": {
       "title": "Token 用量",
@@ -2976,7 +2979,8 @@
       },
       "translateFailed": "无法翻译该消息。",
       "translateTooLong": "文本过长，无法翻译（超过 {max} 个字符）。",
-      "customerLanguageUnknown": "无法识别客户使用的语言。"
+      "customerLanguageUnknown": "无法识别客户使用的语言。",
+      "handoffMessageTooLong": "转交消息过长（超过 {max} 个字符）。"
     },
     "automations": {
       "copyName": "{name} (Copy)",

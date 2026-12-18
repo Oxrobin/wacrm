@@ -26,7 +26,12 @@ import {
 } from '@/components/ui/select';
 import { SettingsPanelHead } from './settings-panel-head';
 import { AiKnowledgeCard } from './ai-knowledge';
-import { AI_PROVIDER_DEFAULT_MODEL } from '@/lib/ai/defaults';
+import {
+  AI_PROVIDER_DEFAULT_MODEL,
+  DEFAULT_HANDOFF_MESSAGE,
+  DEFAULT_MAX_AUTO_REPLIES,
+  HANDOFF_MESSAGE_MAX_CHARS,
+} from '@/lib/ai/defaults';
 import type { AiProvider } from '@/lib/ai/types';
 import type { AccountMember } from '@/types';
 import { fetchAccountMembers, memberLabel } from '@/lib/account/members';
@@ -74,9 +79,10 @@ export function AiConfig() {
   const [systemPrompt, setSystemPrompt] = useState('');
   const [isActive, setIsActive] = useState(false);
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
-  const [maxPerConversation, setMaxPerConversation] = useState(3);
+  const [maxPerConversation, setMaxPerConversation] = useState(DEFAULT_MAX_AUTO_REPLIES);
   // Empty string = leave unassigned (shared queue).
   const [handoffAgentId, setHandoffAgentId] = useState('');
+  const [handoffMessage, setHandoffMessage] = useState(DEFAULT_HANDOFF_MESSAGE);
   const [members, setMembers] = useState<AccountMember[]>([]);
 
   // Guard keyed on the account (not a bare boolean) so an in-place
@@ -102,8 +108,9 @@ export function AiConfig() {
         setSystemPrompt(data.system_prompt ?? '');
         setIsActive(data.is_active);
         setAutoReplyEnabled(data.auto_reply_enabled);
-        setMaxPerConversation(data.auto_reply_max_per_conversation ?? 3);
+        setMaxPerConversation(data.auto_reply_max_per_conversation ?? DEFAULT_MAX_AUTO_REPLIES);
         setHandoffAgentId(data.handoff_agent_id ?? '');
+        setHandoffMessage(data.handoff_message || DEFAULT_HANDOFF_MESSAGE);
         setHasStoredKey(Boolean(data.has_key));
         setApiKey(data.has_key ? MASKED_KEY : '');
         setKeyEdited(false);
@@ -157,6 +164,7 @@ export function AiConfig() {
     auto_reply_enabled: autoReplyEnabled,
     auto_reply_max_per_conversation: maxPerConversation,
     handoff_agent_id: handoffAgentId || null,
+    handoff_message: handoffMessage.trim() || null,
   });
 
   const handleTest = async () => {
@@ -236,6 +244,7 @@ export function AiConfig() {
         setAutoReplyEnabled(false);
         setSystemPrompt('');
         setHandoffAgentId('');
+        setHandoffMessage(DEFAULT_HANDOFF_MESSAGE);
       } else {
         const data = await res.json();
         toast.error(data.error ?? t('removeFailed'));
@@ -488,6 +497,22 @@ export function AiConfig() {
                 }
                 disabled={disabled || !autoReplyEnabled}
                 className="w-20"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="ai-handoff-message">{t('handoffMessage')}</Label>
+              <p className="text-xs text-muted-foreground">
+                {t('handoffMessageDesc')}
+              </p>
+              <Textarea
+                id="ai-handoff-message"
+                value={handoffMessage}
+                onChange={(e) => setHandoffMessage(e.target.value)}
+                placeholder={DEFAULT_HANDOFF_MESSAGE}
+                maxLength={HANDOFF_MESSAGE_MAX_CHARS}
+                rows={2}
+                disabled={disabled || !autoReplyEnabled}
               />
             </div>
 

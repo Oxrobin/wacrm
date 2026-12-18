@@ -6,6 +6,7 @@ import { validateAiCredentials } from '@/lib/ai/validate'
 import { AiError, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
+import { DEFAULT_HANDOFF_MESSAGE } from '@/lib/ai/defaults'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -100,6 +101,7 @@ export async function POST(request: Request) {
         autoReplyEnabled: false,
         autoReplyMaxPerConversation: 3,
         handoffAgentId: null,
+        handoffMessage: DEFAULT_HANDOFF_MESSAGE,
         embeddingsApiKey: null,
       })
     } catch (err) {

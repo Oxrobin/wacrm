@@ -23,6 +23,9 @@ export interface AiConfig {
   isActive: boolean
   autoReplyEnabled: boolean
   autoReplyMaxPerConversation: number
+  /** What the customer is told on handoff, before translation into their
+   *  language. The default text when the account hasn't set its own. */
+  handoffMessage: string
   /** Where auto-reply hands a conversation off when the model bails: an
    *  agent's `auth.users.id`, or null to leave it unassigned (drop into
    *  the shared queue). */

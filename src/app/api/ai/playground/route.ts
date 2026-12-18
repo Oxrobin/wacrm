@@ -6,6 +6,7 @@ import { retrieveKnowledge } from '@/lib/ai/knowledge'
 import { generateReply } from '@/lib/ai/generate'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { latestUserMessage } from '@/lib/ai/query'
+import { composeHandoffMessage } from '@/lib/ai/handoff-message'
 import { AiError, type ChatMessage } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
 
@@ -37,17 +38,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: t('ai.messagesRequired') }, { status: 400 })
     }
 
-    const messages: ChatMessage[] = rawMessages
-      .filter(
-        (m: unknown): m is ChatMessage =>
-          !!m &&
-          typeof m === 'object' &&
-          ((m as ChatMessage).role === 'user' ||
-            (m as ChatMessage).role === 'assistant') &&
-          typeof (m as ChatMessage).content === 'string' &&
-          (m as ChatMessage).content.trim().length > 0,
-      )
-      .slice(-MAX_TURNS)
+    const transcript: ChatMessage[] = rawMessages.filter(
+      (m: unknown): m is ChatMessage =>
+        !!m &&
+        typeof m === 'object' &&
+        ((m as ChatMessage).role === 'user' ||
+          (m as ChatMessage).role === 'assistant') &&
+        typeof (m as ChatMessage).content === 'string' &&
+        (m as ChatMessage).content.trim().length > 0,
+    )
+    const messages = transcript.slice(-MAX_TURNS)
 
     if (messages.length === 0) {
       return NextResponse.json(
@@ -75,6 +75,15 @@ export async function POST(request: Request) {
       )
     }
 
+    const handOff = async () => {
+      const { text } = await composeHandoffMessage({ config, messages })
+      return NextResponse.json({ reply: text, handoff: true })
+    }
+
+    // Same cap as the live bot: reply N+1 is the handoff message.
+    const replies = transcript.filter((m) => m.role === 'assistant').length
+    if (replies >= config.autoReplyMaxPerConversation) return await handOff()
+
     const knowledge = await retrieveKnowledge(
       supabase,
       accountId,
@@ -88,7 +97,8 @@ export async function POST(request: Request) {
     })
 
     const { text, handoff } = await generateReply({ config, systemPrompt, messages })
-    return NextResponse.json({ reply: text, handoff })
+    if (handoff || !text) return await handOff()
+    return NextResponse.json({ reply: text, handoff: false })
   } catch (err) {
     if (err instanceof AiError) {
       return NextResponse.json(

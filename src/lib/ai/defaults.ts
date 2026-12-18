@@ -23,6 +23,15 @@ export const AI_PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
  */
 export const HANDOFF_SENTINEL = '[[HANDOFF]]'
 
+/** Bot replies per conversation before it hands off to a human. */
+export const DEFAULT_MAX_AUTO_REPLIES = 2
+
+export const DEFAULT_HANDOFF_MESSAGE =
+  'Thank you for your message! A colleague will reply to you personally as soon as they are available.'
+
+/** Matches the CHECK on `ai_configs.handoff_message` (migration 072). */
+export const HANDOFF_MESSAGE_MAX_CHARS = 500
+
 /** Cap on generated reply length — keeps WhatsApp replies short and
  *  bounds token spend on the caller's own key. */
 export const MAX_OUTPUT_TOKENS = 1024
@@ -69,7 +78,7 @@ export function buildSystemPrompt(args: {
 
   if (mode === 'auto_reply') {
     parts.push(
-      `You are replying automatically with no human in the loop. If you cannot confidently and safely help — the customer explicitly asks for a human, is upset or complaining, or the request needs information you do not have — reply with exactly ${HANDOFF_SENTINEL} and nothing else. A human agent will then take over. Prefer handing off over guessing.`,
+      `You are replying automatically with no human in the loop. If you cannot confidently and safely help — the customer explicitly asks for a human, is upset or complaining, asks for a discount or tries to negotiate, wants a price, quote, stock level or delivery date that the information below does not state, or needs anything else you do not have information about — reply with exactly ${HANDOFF_SENTINEL} and nothing else. The customer is then told that a human colleague will reply, so never write such a message yourself. Prefer handing off over guessing. Simple greetings and thanks do not need a handoff.`,
     )
   }
 

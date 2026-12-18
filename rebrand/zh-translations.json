@@ -1056,7 +1056,8 @@
       "placeholder": "输入一条客户消息…",
       "notConfigured": "尚未配置 AI 助手——请先完成设置。",
       "noReply": "未能获取回复。",
-      "unreachable": "无法连接 AI 助手。"
+      "unreachable": "无法连接 AI 助手。",
+      "handedOffPlaceholder": "已转交人工。点击“重置”可重新测试。"
     },
     "usage": {
       "title": "Token 用量",
@@ -1113,13 +1114,20 @@
       "saved": "翻译设置已保存",
       "saveFailed": "无法保存：{message}",
       "loadFailed": "无法加载翻译设置。请确认已应用最新的数据库迁移。"
+    },
+    "aiConfig": {
+      "maxAutoReplies": "转交人工前的 AI 回复上限",
+      "maxAutoRepliesDesc": "AI 在一个会话中回复达到此次数后，客户的下一条消息将收到转交消息，并由人工接手。",
+      "handoffMessage": "转交消息",
+      "handoffMessageDesc": "AI 转交人工时发送一次，并自动翻译成客户的语言。请保持简短。留空则使用默认内容。"
     }
   },
   "Api": {
     "ai": {
       "translateFailed": "无法翻译该消息。",
       "translateTooLong": "文本过长，无法翻译（超过 {max} 个字符）。",
-      "customerLanguageUnknown": "无法识别客户使用的语言。"
+      "customerLanguageUnknown": "无法识别客户使用的语言。",
+      "handoffMessageTooLong": "转交消息过长（超过 {max} 个字符）。"
     }
   }
 }
