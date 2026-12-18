@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { DashboardOverview } from '@/lib/dashboard/overview'
 import { derivePresence, type PresenceStatus } from '@/lib/presence'
 import { cn } from '@/lib/utils'
+import { AiOutsideHoursHint } from './ai-outside-hours-hint'
 import { initialsOf } from './initials'
 import { Skeleton } from './skeleton'
 import { useFormatDuration } from './use-format-duration'
@@ -122,6 +123,7 @@ export function TeamCard({ data, now }: { data: DashboardOverview | null; now: n
             </TableBody>
           </Table>
         )}
+        {data ? <AiOutsideHoursHint data={data} /> : null}
       </CardContent>
     </Card>
   )

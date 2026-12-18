@@ -52,8 +52,13 @@ export function zonedLastNDayKeys(n: number, timeZone: string, now: Date = new D
 }
 
 export function zonedDayStart(dayKey: string, timeZone: string): Date {
+  return zonedTimeToUtc(dayKey, 0, timeZone)
+}
+
+/** The instant when clocks in `timeZone` show `minutes` past midnight on that day. */
+export function zonedTimeToUtc(dayKey: string, minutes: number, timeZone: string): Date {
   const [y, m, d] = dayKey.split('-').map(Number)
-  const wallClockAsUtc = Date.UTC(y, m - 1, d)
+  const wallClockAsUtc = Date.UTC(y, m - 1, d, 0, minutes)
   const firstGuess = wallClockAsUtc - offsetMs(new Date(wallClockAsUtc), timeZone)
   return new Date(wallClockAsUtc - offsetMs(new Date(firstGuess), timeZone))
 }

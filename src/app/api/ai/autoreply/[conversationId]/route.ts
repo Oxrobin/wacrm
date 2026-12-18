@@ -65,7 +65,12 @@ export async function POST(request: Request, { params }: Params) {
       return NextResponse.json({ error: t('common.conversationNotFound') }, { status: 404 })
     }
 
-    const update: Record<string, unknown> = { ai_autoreply_disabled: paused }
+    // Either way a person has now decided, so the bot must not switch itself
+    // back on later (see resume_ai_after_handoff).
+    const update: Record<string, unknown> = {
+      ai_autoreply_disabled: paused,
+      ai_handed_off_at: null,
+    }
 
     if (paused) {
       if (assignToMe) update.assigned_agent_id = userId

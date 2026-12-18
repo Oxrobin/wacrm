@@ -9,7 +9,7 @@ function configResponse(body: Record<string, unknown>, ok = true) {
   return { ok, json: async () => body } as Response
 }
 
-const LIVE = { configured: true, is_active: true, auto_reply_enabled: true }
+const LIVE = { configured: true, is_active: true, auto_reply_enabled: true, auto_reply_status: { replying: true } }
 const OFF = { configured: true, is_active: true, auto_reply_enabled: false }
 
 let clock = 0
@@ -23,7 +23,7 @@ beforeEach(() => {
 describe('fetchAiAccountStatus', () => {
   it('serves a cached status within the TTL', async () => {
     const fetchImpl = vi.fn(async () => configResponse(LIVE)) as unknown as typeof fetch
-    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: true, aiOn: true })
+    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: true, replyingNow: true, aiOn: true })
     clock += AI_ACCOUNT_STATUS_TTL_MS - 1
     await fetchAiAccountStatus('acc', fetchImpl, now)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
@@ -36,7 +36,7 @@ describe('fetchAiAccountStatus', () => {
       .mockResolvedValueOnce(configResponse(OFF)) as unknown as typeof fetch
     await fetchAiAccountStatus('acc', fetchImpl, now)
     clock += AI_ACCOUNT_STATUS_TTL_MS
-    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: false, aiOn: true })
+    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: false, replyingNow: false, aiOn: true })
   })
 
   it('refetches immediately after invalidation', async () => {
@@ -46,7 +46,7 @@ describe('fetchAiAccountStatus', () => {
       .mockResolvedValueOnce(configResponse(OFF)) as unknown as typeof fetch
     await fetchAiAccountStatus('acc', fetchImpl, now)
     invalidateAiAccountStatus()
-    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: false, aiOn: true })
+    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: false, replyingNow: false, aiOn: true })
   })
 
   it('keeps accounts separate and does not cache failures', async () => {
@@ -55,10 +55,20 @@ describe('fetchAiAccountStatus', () => {
       .mockResolvedValueOnce(configResponse({}, false))
       .mockResolvedValueOnce(configResponse(LIVE))
       .mockResolvedValueOnce(configResponse(OFF)) as unknown as typeof fetch
-    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: false, aiOn: false })
-    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: true, aiOn: true })
-    expect(await fetchAiAccountStatus('b', fetchImpl, now)).toEqual({ autoReplyOn: false, aiOn: true })
-    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: true, aiOn: true })
+    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: false, replyingNow: false, aiOn: false })
+    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: true, replyingNow: true, aiOn: true })
+    expect(await fetchAiAccountStatus('b', fetchImpl, now)).toEqual({ autoReplyOn: false, replyingNow: false, aiOn: true })
+    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: true, replyingNow: true, aiOn: true })
     expect(fetchImpl).toHaveBeenCalledTimes(3)
+  })
+
+  it('reports standby while the schedule leaves replies to the team', async () => {
+    const standby = { ...LIVE, auto_reply_status: { replying: false } }
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, json: async () => standby })
+    expect(await fetchAiAccountStatus('acct-standby', fetchImpl as never)).toEqual({
+      autoReplyOn: true,
+      replyingNow: false,
+      aiOn: true,
+    })
   })
 })

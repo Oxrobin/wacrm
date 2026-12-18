@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { DEFAULT_HANDOFF_MESSAGE } from './defaults'
+import { scheduleFromRow } from './office-hours'
 import type { AiConfig } from './types'
 
 interface AiConfigRow {
@@ -14,11 +15,14 @@ interface AiConfigRow {
   auto_reply_max_per_conversation: number
   handoff_agent_id: string | null
   handoff_message: string | null
+  auto_reply_mode: string
+  office_time_zone: string
+  office_hours: unknown
   embeddings_api_key: string | null
 }
 
 const CONFIG_COLUMNS =
-  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, handoff_message, embeddings_api_key'
+  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, handoff_message, auto_reply_mode, office_time_zone, office_hours, embeddings_api_key'
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -83,6 +87,7 @@ export async function loadAiConfig(
     autoReplyMaxPerConversation: row.auto_reply_max_per_conversation,
     handoffAgentId: row.handoff_agent_id,
     handoffMessage: row.handoff_message?.trim() || DEFAULT_HANDOFF_MESSAGE,
+    schedule: scheduleFromRow(row),
     embeddingsApiKey,
   }
 }

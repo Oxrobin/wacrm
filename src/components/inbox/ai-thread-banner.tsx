@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/use-auth";
-import { fetchAiAccountStatus } from "@/lib/ai/account-status-cache";
+import { fetchAiAccountStatus, type AiAccountStatus } from "@/lib/ai/account-status-cache";
 
 interface AiThreadBannerProps {
   conversationId: string;
@@ -32,6 +32,7 @@ interface AiThreadBannerProps {
  * Inbox banner that surfaces + controls the AI auto-reply bot per
  * conversation:
  *   - bot active here → "AI is replying automatically" + [Take over]
+ *   - bot on, but the team is covering (office hours) → standby note
  *   - bot paused here → the handoff note (if any) + [Resume AI]
  * Renders nothing when the account has no auto-reply configured, or when
  * the bot is active but a human already owns the thread (nothing to do).
@@ -46,7 +47,7 @@ export function AiThreadBanner({
 }: AiThreadBannerProps) {
   const t = useTranslations("Inbox.aiBanner");
   const { accountId } = useAuth();
-  const [autoReplyOn, setAutoReplyOn] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<AiAccountStatus | null>(null);
   const [busy, setBusy] = useState(false);
   // Optimistic local mirror of the pause flag so the banner flips
   // instantly on click; re-seeds whenever the thread (or its server
@@ -57,11 +58,12 @@ export function AiThreadBanner({
   useEffect(() => {
     if (!accountId) return;
     let alive = true;
-    fetchAiAccountStatus(accountId).then((s) => alive && setAutoReplyOn(s.autoReplyOn));
+    fetchAiAccountStatus(accountId).then((s) => alive && setStatus(s));
     return () => {
       alive = false;
     };
-  }, [accountId]);
+    // Re-checked per thread (cached briefly): office hours start and end.
+  }, [accountId, conversationId]);
 
   const toggle = useCallback(
     async (paused: boolean) => {
@@ -101,7 +103,7 @@ export function AiThreadBanner({
   );
 
   // Account has no auto-reply → nothing to show. (Still loading → nothing.)
-  if (!autoReplyOn) return null;
+  if (!status?.autoReplyOn) return null;
 
   // Paused here (a human took over, or the model handed off).
   if (paused) {
@@ -127,11 +129,11 @@ export function AiThreadBanner({
 
   // Active on this thread.
   return (
-    <Banner tone="primary">
+    <Banner tone={status.replyingNow ? "primary" : "muted"}>
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <Sparkles className="h-3.5 w-3.5 flex-shrink-0 text-primary" />
         <span className="truncate font-medium text-foreground">
-          {t("activeText")}
+          {status.replyingNow ? t("activeText") : t("standbyText")}
         </span>
       </div>
       <BannerButton onClick={() => toggle(true)} busy={busy} icon={Hand}>

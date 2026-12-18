@@ -113,6 +113,7 @@ BEGIN
       'public.recompute_broadcast_counts(uuid)',
       'public.claim_ai_reply_slot(uuid,integer)',
       'public.claim_ai_handoff(uuid,text)',
+      'public.resume_ai_after_handoff(uuid,timestamptz,uuid)',
       'public.record_webhook_failure(uuid,integer)',
       'public.merge_duplicate_contacts()',
       'public.merge_duplicate_conversations()'

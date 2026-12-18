@@ -5,6 +5,8 @@ import { retrieveKnowledge } from './knowledge'
 import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
+import { getAutoReplyStatus } from './auto-reply-status'
+import { outOfOfficeSince } from './office-hours'
 import { composeHandoffMessage } from './handoff-message'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
@@ -40,8 +42,10 @@ interface DispatchArgs {
  *
  * Eligibility gates (any → silent no-op):
  *   - AI off / auto-reply disabled for the account
+ *   - the office-hours schedule leaves this moment to the team
  *   - a human agent is assigned (they own the thread)
- *   - auto-reply was disabled for this conversation (prior handoff)
+ *   - auto-reply was disabled for this conversation (taken over, or handed
+ *     off and not yet due to switch back on, see `mayResume`)
  *   - there's nothing to reply to
  *
  * When the reply cap is used up, or the model can't help, the customer
@@ -69,6 +73,10 @@ export async function dispatchInboundToAiReply(
     const config = await loadAiConfig(db, accountId)
     if (!config || !config.autoReplyEnabled) return
 
+    const now = new Date()
+    const status = await getAutoReplyStatus(db, accountId, config.schedule, now)
+    if (!status.replying) return
+
     // Deterministic, user-configured responders win over the LLM — the
     // caller already excludes messages a Flow consumed. Message-level
     // automations (`new_message_received` / `keyword_match`) are
@@ -88,12 +96,16 @@ export async function dispatchInboundToAiReply(
 
     const { data: conv, error: convErr } = await db
       .from('conversations')
-      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
+      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count, ai_handed_off_at')
       .eq('id', conversationId)
       .maybeSingle()
     if (convErr || !conv) return
-    if (conv.assigned_agent_id) return // a human owns this thread
-    if (conv.ai_autoreply_disabled) return // handed off / turned off here
+    const resumeSince = conv.ai_autoreply_disabled ? mayResume(conv, config, now) : null
+    if (!resumeSince) {
+      if (conv.assigned_agent_id) return // a human owns this thread
+      if (conv.ai_autoreply_disabled) return // handed off / turned off here
+    }
+
     const messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
 
@@ -113,6 +125,24 @@ export async function dispatchInboundToAiReply(
       return
     }
 
+    let replyCount = conv.ai_reply_count ?? 0
+    if (resumeSince) {
+      const { data: resumed, error: resumeErr } = await db.rpc(
+        'resume_ai_after_handoff',
+        {
+          p_conversation_id: conversationId,
+          p_period_start: resumeSince.toISOString(),
+          p_handoff_agent_id: config.handoffAgentId,
+        },
+      )
+      if (resumeErr) {
+        console.error('[ai auto-reply] resume_ai_after_handoff failed:', resumeErr)
+        return
+      }
+      if (resumed !== true) return // a human owns the thread
+      replyCount = 0
+    }
+
     // Every gate has passed — we're committed to attempting a reply, so
     // show the customer "typing…" (and mark their message read) while the
     // retrieval + LLM round trips run. Meta clears the indicator after
@@ -128,13 +158,13 @@ export async function dispatchInboundToAiReply(
       db,
       config,
       messages,
-      replyCount: conv.ai_reply_count ?? 0,
+      replyCount,
     }
 
     // All replies used up, so this one goes to a human without asking the
     // model for an answer. The authoritative cap check is the atomic claim
     // below (this read can race a concurrent inbound).
-    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) {
+    if (replyCount >= config.autoReplyMaxPerConversation) {
       await handOff(handoffArgs)
       return
     }
@@ -224,6 +254,27 @@ export async function dispatchInboundToAiReply(
   }
 }
 
+/**
+ * Whether a chat the bot handed off may be picked up again: an
+ * out-of-office period has started since the handoff. Returns that start,
+ * or null. Only a cheap pre-check; `resume_ai_after_handoff` re-checks it
+ * atomically, and leaves the chat with the agent it was routed to once a
+ * human has replied.
+ *
+ * A chat someone took over by hand has no `ai_handed_off_at` and stays
+ * theirs. In "always" mode there are no out-of-office periods.
+ */
+function mayResume(
+  conv: { assigned_agent_id: string | null; ai_handed_off_at: string | null },
+  config: AiConfig,
+  now: Date,
+): Date | null {
+  if (config.schedule.autoReplyMode === 'always' || !conv.ai_handed_off_at) return null
+  if (conv.assigned_agent_id && conv.assigned_agent_id !== config.handoffAgentId) return null
+  const since = outOfOfficeSince(config.schedule, now)
+  return since && new Date(conv.ai_handed_off_at) < since ? since : null
+}
+
 interface HandoffArgs extends DispatchArgs {
   db: ReturnType<typeof supabaseAdmin>
   config: AiConfig
@@ -233,7 +284,7 @@ interface HandoffArgs extends DispatchArgs {
 
 /**
  * Stop the bot on this conversation and pass it to a human: pause it
- * (sticky until resumed), leave an internal note, route to the configured
+ * (until a person resumes it or `mayResume` applies), leave an internal note, route to the configured
  * agent (null leaves it in the shared queue), and tell the customer once,
  * in their language, that a colleague will reply.
  *

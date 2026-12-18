@@ -1,3 +1,5 @@
+import type { AutoReplySchedule } from './office-hours'
+
 // ============================================================
 // Shared types for the AI reply assistant (bring-your-own-key).
 //
@@ -26,6 +28,8 @@ export interface AiConfig {
   /** What the customer is told on handoff, before translation into their
    *  language. The default text when the account hasn't set its own. */
   handoffMessage: string
+  /** When auto-reply may run, and the office hours it depends on. */
+  schedule: AutoReplySchedule
   /** Where auto-reply hands a conversation off when the model bails: an
    *  agent's `auth.users.id`, or null to leave it unassigned (drop into
    *  the shared queue). */

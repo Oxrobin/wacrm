@@ -261,7 +261,8 @@
           "online": "在线",
           "away": "离开",
           "offline": "离线"
-        }
+        },
+        "aiOutsideHours": "{count, plural, other {AI 在非办公时间回复了 # 个会话}}"
       },
       "campaigns": {
         "title": "群发与自动化",
@@ -569,7 +570,8 @@
       "tookOver": "您已接管此会话。",
       "resumed": "AI 已恢复。",
       "updateError": "无法更新 AI 助手设置。",
-      "networkError": "无法连接服务器。"
+      "networkError": "无法连接服务器。",
+      "standbyText": "团队在岗期间，AI 助手处于待命状态"
     },
     "translation": {
       "translated": "已翻译",
@@ -2279,7 +2281,27 @@
       "baseUrlHint": "Base URL for the OpenAI-compatible API, for example https://api.groq.com/openai/v1. /chat/completions is added automatically unless you include that path yourself.",
       "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API.",
       "handoffMessage": "转交消息",
-      "handoffMessageDesc": "AI 转交人工时发送一次，并自动翻译成客户的语言。请保持简短。留空则使用默认内容。"
+      "handoffMessageDesc": "AI 转交人工时发送一次，并自动翻译成客户的语言。请保持简短。留空则使用默认内容。",
+      "replyMode": "AI 回复时段",
+      "replyModes": {
+        "always": "始终",
+        "outside_hours": "仅在非办公时间",
+        "outside_hours_or_offline": "非办公时间，或没有同事在线时"
+      },
+      "officeHours": "办公时间",
+      "officeHoursDesc": "在此时间段内由您的团队回复。如营业至午夜，请将结束时间设为 00:00。",
+      "officeTimeZone": "时区",
+      "closed": "休息",
+      "opensAt": "{day}：开始时间",
+      "closesAt": "{day}：结束时间",
+      "nowStatus": {
+        "off": "当前：自动回复已关闭，AI 不会回复",
+        "always": "当前：已设为始终回复，AI 会回复",
+        "outside_hours": "当前：非办公时间，AI 会回复",
+        "office_hours": "当前：办公时间内，由您的团队回复",
+        "team_online": "当前：办公时间内且有同事在线，由您的团队回复",
+        "team_offline": "当前：办公时间内但没有同事在线，AI 会回复"
+      }
     },
     "aiKnowledge": {
       "loadFailed": "Failed to load knowledge base",
@@ -2980,7 +3002,9 @@
       "translateFailed": "无法翻译该消息。",
       "translateTooLong": "文本过长，无法翻译（超过 {max} 个字符）。",
       "customerLanguageUnknown": "无法识别客户使用的语言。",
-      "handoffMessageTooLong": "转交消息过长（超过 {max} 个字符）。"
+      "handoffMessageTooLong": "转交消息过长（超过 {max} 个字符）。",
+      "officeTimeZoneInvalid": "请选择有效的时区。",
+      "officeHoursInvalid": "每个办公日都需要设置开始时间和更晚的结束时间。"
     },
     "automations": {
       "copyName": "{name} (Copy)",

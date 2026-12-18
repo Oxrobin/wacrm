@@ -16,6 +16,14 @@ import {
   DEFAULT_MAX_AUTO_REPLIES,
   HANDOFF_MESSAGE_MAX_CHARS,
 } from '@/lib/ai/defaults'
+import { getAutoReplyStatus } from '@/lib/ai/auto-reply-status'
+import {
+  DEFAULT_SCHEDULE,
+  isAutoReplyMode,
+  parseOfficeHours,
+  scheduleFromRow,
+} from '@/lib/ai/office-hours'
+import { isValidTimeZone } from '@/lib/automations/time-of-day'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -40,7 +48,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, handoff_message, api_key, embeddings_api_key',
+        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, handoff_message, auto_reply_mode, office_time_zone, office_hours, api_key, embeddings_api_key',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -62,6 +70,11 @@ export async function GET() {
       has_key: !!api_key,
       has_embeddings_key: !!embeddings_api_key,
       ...safe,
+      auto_reply_status: await getAutoReplyStatus(
+        supabase,
+        accountId,
+        scheduleFromRow(data),
+      ),
     })
   } catch (err) {
     return toErrorResponse(err)
@@ -140,6 +153,26 @@ export async function POST(request: Request) {
         ? rawHandoffMessage
         : null
 
+    // Schedule fields are each left unchanged when absent.
+    const schedule: Record<string, unknown> = {}
+    if ('auto_reply_mode' in body) {
+      if (!isAutoReplyMode(body.auto_reply_mode)) {
+        return bad(t('common.invalidRequestBody'))
+      }
+      schedule.auto_reply_mode = body.auto_reply_mode
+    }
+    if ('office_time_zone' in body) {
+      if (!isValidTimeZone(body.office_time_zone)) {
+        return bad(t('ai.officeTimeZoneInvalid'))
+      }
+      schedule.office_time_zone = body.office_time_zone
+    }
+    if ('office_hours' in body) {
+      const officeHours = parseOfficeHours(body.office_hours)
+      if (!officeHours) return bad(t('ai.officeHoursInvalid'))
+      schedule.office_hours = officeHours
+    }
+
     const rawKey = typeof body.api_key === 'string' ? body.api_key.trim() : ''
 
     // Embeddings key (optional, for semantic KB search): a non-empty
@@ -210,6 +243,7 @@ export async function POST(request: Request) {
           autoReplyMaxPerConversation: maxPer,
           handoffAgentId: null,
           handoffMessage: DEFAULT_HANDOFF_MESSAGE,
+          schedule: DEFAULT_SCHEDULE,
           embeddingsApiKey: null,
         })
       } catch (err) {
@@ -250,6 +284,7 @@ export async function POST(request: Request) {
       is_active: isActive,
       auto_reply_enabled: autoReplyEnabled,
       auto_reply_max_per_conversation: maxPer,
+      ...schedule,
     }
     // Only touch the handoff target when the form actually sent the field,
     // so a partial save (e.g. flipping a toggle) doesn't wipe it.

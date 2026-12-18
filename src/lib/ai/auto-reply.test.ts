@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import type { AiConfig } from './types'
 
 // Shared, hoisted mock state so the module mocks can close over it.
@@ -15,6 +15,8 @@ const h = vi.hoisted(() => ({
     autoResponders: [] as { id: string }[],
     claim: true as boolean,
     handoffClaim: true as boolean | null,
+    resumeClaim: true as boolean,
+    online: [] as { user_id: string }[],
     updatePayload: null as Record<string, unknown> | null,
     updates: [] as { payload: Record<string, unknown>; isNull: string[] }[],
     rpcCalls: [] as { name: string; args: unknown }[],
@@ -57,6 +59,17 @@ vi.mock('./admin-client', () => ({
         }
         return chain
       }
+      if (table === 'profiles' || table === 'member_presence') {
+        const data =
+          table === 'profiles' ? [{ user_id: 'agent-1' }] : h.state.online
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          in: () => Promise.resolve({ data, error: null }),
+          gte: () => Promise.resolve({ data, error: null }),
+        }
+        return chain
+      }
       // conversations
       return {
         select: () => ({
@@ -83,7 +96,11 @@ vi.mock('./admin-client', () => ({
     rpc: (name: string, args: unknown) => {
       h.state.rpcCalls.push({ name, args })
       const data =
-        name === 'claim_ai_handoff' ? h.state.handoffClaim : h.state.claim
+        name === 'claim_ai_handoff'
+          ? h.state.handoffClaim
+          : name === 'resume_ai_after_handoff'
+            ? h.state.resumeClaim
+            : h.state.claim
       return Promise.resolve({ data, error: null })
     },
   }),
@@ -91,6 +108,7 @@ vi.mock('./admin-client', () => ({
 
 import { dispatchInboundToAiReply } from './auto-reply'
 import { DEFAULT_HANDOFF_MESSAGE } from './defaults'
+import { DEFAULT_SCHEDULE } from './office-hours'
 
 const ARGS = {
   accountId: 'acct-1',
@@ -112,6 +130,7 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
     autoReplyMaxPerConversation: 3,
     handoffAgentId: null,
     handoffMessage: DEFAULT_HANDOFF_MESSAGE,
+    schedule: { ...DEFAULT_SCHEDULE, autoReplyMode: 'always' },
     embeddingsApiKey: null,
     ...overrides,
   }
@@ -126,6 +145,8 @@ beforeEach(() => {
   h.state.autoResponders = []
   h.state.claim = true
   h.state.handoffClaim = true
+  h.state.resumeClaim = true
+  h.state.online = []
   h.state.updatePayload = null
   h.state.updates = []
   h.state.rpcCalls = []
@@ -401,5 +422,122 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(h.state.updates).toEqual([
       { payload: { assigned_agent_id: 'agent-7' }, isNull: ['assigned_agent_id'] },
     ])
+  })
+})
+
+describe('dispatchInboundToAiReply — office hours', () => {
+  // 2026-12-16 is a Wednesday; Shanghai is UTC+8.
+  const WED_11_00 = new Date('2026-12-16T03:00:00Z')
+  const WED_20_00 = new Date('2026-12-16T12:00:00Z')
+
+  function at(
+    now: Date,
+    mode: AiConfig['schedule']['autoReplyMode'],
+    overrides: Partial<AiConfig> = {},
+  ) {
+    vi.useFakeTimers({ now, toFake: ['Date'] })
+    h.loadAiConfig.mockResolvedValue(
+      aiConfig({ schedule: { ...DEFAULT_SCHEDULE, autoReplyMode: mode }, ...overrides }),
+    )
+  }
+  function handedOff(when: string | null, assignee: string | null = null) {
+    h.state.conv = {
+      assigned_agent_id: assignee,
+      ai_autoreply_disabled: true,
+      ai_reply_count: 3,
+      ai_handed_off_at: when,
+    }
+  }
+  const rpcNames = () => h.state.rpcCalls.map((c) => c.name)
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('stays quiet during office hours', async () => {
+    at(WED_11_00, 'outside_hours')
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('replies outside office hours', async () => {
+    at(WED_20_00, 'outside_hours')
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+  })
+
+  it('covers office hours only while no teammate who can reply is online', async () => {
+    at(WED_11_00, 'outside_hours_or_offline')
+    h.state.online = [{ user_id: 'agent-1' }]
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).not.toHaveBeenCalled()
+
+    h.state.online = [{ user_id: 'viewer-1' }]
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+  })
+
+  it('picks a handed-off chat up again once a new out-of-office period starts', async () => {
+    at(WED_20_00, 'outside_hours', { handoffAgentId: 'agent-7' })
+    handedOff('2026-12-15T13:00:00Z', 'agent-7') // Tuesday evening
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.rpcCalls[0]).toEqual({
+      name: 'resume_ai_after_handoff',
+      args: {
+        p_conversation_id: 'conv-1',
+        p_period_start: '2026-12-16T10:00:00.000Z', // Wednesday 18:00
+        p_handoff_agent_id: 'agent-7',
+      },
+    })
+    // Fresh budget: it answers instead of handing straight off again.
+    expect(h.engineSendText.mock.calls.map((c) => c[0].text)).toEqual(['Hello!'])
+  })
+
+  it('sends no second handoff message after picking a chat up again', async () => {
+    at(WED_20_00, 'outside_hours')
+    handedOff('2026-12-15T13:00:00Z')
+    h.state.handoffClaim = false
+    h.generateReply.mockResolvedValue({ text: '', handoff: true })
+    await dispatchInboundToAiReply(ARGS)
+    expect(rpcNames()).toEqual(['resume_ai_after_handoff', 'claim_ai_handoff'])
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('stays paused for the rest of the period it handed off in', async () => {
+    at(WED_20_00, 'outside_hours')
+    handedOff('2026-12-16T11:00:00Z') // an hour ago, already after closing
+    await dispatchInboundToAiReply(ARGS)
+    expect(rpcNames()).toEqual([])
+  })
+
+  it('stays paused when the database says a human owns the chat', async () => {
+    at(WED_20_00, 'outside_hours')
+    handedOff('2026-12-15T13:00:00Z')
+    h.state.resumeClaim = false
+    await dispatchInboundToAiReply(ARGS)
+    expect(rpcNames()).toEqual(['resume_ai_after_handoff'])
+    expect(h.generateReply).not.toHaveBeenCalled()
+  })
+
+  it('leaves a chat with the person it was reassigned to', async () => {
+    at(WED_20_00, 'outside_hours', { handoffAgentId: 'agent-7' })
+    handedOff('2026-12-15T13:00:00Z', 'agent-9')
+    await dispatchInboundToAiReply(ARGS)
+    expect(rpcNames()).toEqual([])
+  })
+
+  it('never undoes a manual pause', async () => {
+    at(WED_20_00, 'outside_hours')
+    handedOff(null)
+    await dispatchInboundToAiReply(ARGS)
+    expect(rpcNames()).toEqual([])
+  })
+
+  it('does not switch back on by itself in always mode', async () => {
+    at(WED_20_00, 'always')
+    handedOff('2026-12-15T13:00:00Z')
+    await dispatchInboundToAiReply(ARGS)
+    expect(rpcNames()).toEqual([])
   })
 })

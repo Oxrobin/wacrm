@@ -1,10 +1,12 @@
 export interface AiAccountStatus {
   autoReplyOn: boolean
+  /** Auto-reply is on and the office-hours schedule lets it run now. */
+  replyingNow: boolean
   /** AI is set up and switched on, so drafts and translation work. */
   aiOn: boolean
 }
 
-const OFF: AiAccountStatus = { autoReplyOn: false, aiOn: false }
+const OFF: AiAccountStatus = { autoReplyOn: false, replyingNow: false, aiOn: false }
 
 export const AI_ACCOUNT_STATUS_TTL_MS = 30_000
 
@@ -27,9 +29,11 @@ export async function fetchAiAccountStatus(
     if (!res.ok) return OFF
     const j = await res.json()
     const aiOn = !!(j?.configured && j?.is_active)
+    const autoReplyOn = aiOn && !!j?.auto_reply_enabled
     const status = {
       aiOn,
-      autoReplyOn: aiOn && !!j?.auto_reply_enabled,
+      autoReplyOn,
+      replyingNow: autoReplyOn && !!j?.auto_reply_status?.replying,
     }
     statusCache.set(accountId, { status, expiresAt: now() + AI_ACCOUNT_STATUS_TTL_MS })
     return status

@@ -261,7 +261,8 @@
           "online": "Conectado",
           "away": "Ausente",
           "offline": "Desconectado"
-        }
+        },
+        "aiOutsideHours": "{count, plural, one {AI replied to # chat outside office hours} other {AI replied to # chats outside office hours}}"
       },
       "campaigns": {
         "title": "Campañas y automatizaciones",
@@ -569,7 +570,8 @@
       "tookOver": "Tomaste el control de este chat.",
       "resumed": "IA reanudada.",
       "updateError": "No se pudo actualizar el asistente de IA.",
-      "networkError": "No se pudo conectar con el servidor."
+      "networkError": "No se pudo conectar con el servidor.",
+      "standbyText": "AI assistant is on standby while your team is available"
     },
     "translation": {
       "translated": "Translated",
@@ -2279,7 +2281,27 @@
       "baseUrlHint": "URL base de la API compatible con OpenAI, por ejemplo https://api.groq.com/openai/v1. /chat/completions se añade automáticamente, salvo que incluyas esa ruta.",
       "missingBaseUrl": "Introduce la URL base de la API compatible con OpenAI.",
       "handoffMessage": "Handoff message",
-      "handoffMessageDesc": "Sent once when the bot hands over, translated into the customer’s language. Keep it short. Leave it empty to use the default."
+      "handoffMessageDesc": "Sent once when the bot hands over, translated into the customer’s language. Keep it short. Leave it empty to use the default.",
+      "replyMode": "When the AI replies",
+      "replyModes": {
+        "always": "Always",
+        "outside_hours": "Only outside office hours",
+        "outside_hours_or_offline": "Outside office hours or when no teammate is online"
+      },
+      "officeHours": "Office hours",
+      "officeHoursDesc": "Your team answers during these hours. Use 00:00 as the closing time for midnight.",
+      "officeTimeZone": "Time zone",
+      "closed": "Closed",
+      "opensAt": "{day}: opens at",
+      "closesAt": "{day}: closes at",
+      "nowStatus": {
+        "off": "Now: auto-reply is off, so the AI will not reply",
+        "always": "Now: set to always, so the AI will reply",
+        "outside_hours": "Now: outside office hours, so the AI will reply",
+        "office_hours": "Now: within office hours, so your team replies",
+        "team_online": "Now: within office hours and a teammate is online, so your team replies",
+        "team_offline": "Now: within office hours but no teammate is online, so the AI will reply"
+      }
     },
     "aiKnowledge": {
       "loadFailed": "Error al cargar la base de conocimiento",
@@ -2980,7 +3002,9 @@
       "translateFailed": "Could not translate the message.",
       "translateTooLong": "Text is too long to translate (over {max} characters).",
       "customerLanguageUnknown": "Could not work out the customer's language.",
-      "handoffMessageTooLong": "Handoff message is too long (over {max} characters)."
+      "handoffMessageTooLong": "Handoff message is too long (over {max} characters).",
+      "officeTimeZoneInvalid": "Choose a valid time zone.",
+      "officeHoursInvalid": "Each open day needs an opening time and a later closing time."
     },
     "automations": {
       "copyName": "{name} (Copia)",

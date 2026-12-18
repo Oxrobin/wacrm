@@ -32,6 +32,8 @@ import {
   DEFAULT_MAX_AUTO_REPLIES,
   HANDOFF_MESSAGE_MAX_CHARS,
 } from '@/lib/ai/defaults';
+import { DEFAULT_SCHEDULE, scheduleFromRow } from '@/lib/ai/office-hours';
+import { AutoReplyStatusLine, OfficeHoursFields } from './office-hours-fields';
 import type { AiProvider } from '@/lib/ai/types';
 import type { AccountMember } from '@/types';
 import { fetchAccountMembers, memberLabel } from '@/lib/account/members';
@@ -83,6 +85,7 @@ export function AiConfig() {
   // Empty string = leave unassigned (shared queue).
   const [handoffAgentId, setHandoffAgentId] = useState('');
   const [handoffMessage, setHandoffMessage] = useState(DEFAULT_HANDOFF_MESSAGE);
+  const [schedule, setSchedule] = useState(DEFAULT_SCHEDULE);
   const [members, setMembers] = useState<AccountMember[]>([]);
 
   // Guard keyed on the account (not a bare boolean) so an in-place
@@ -111,6 +114,7 @@ export function AiConfig() {
         setMaxPerConversation(data.auto_reply_max_per_conversation ?? DEFAULT_MAX_AUTO_REPLIES);
         setHandoffAgentId(data.handoff_agent_id ?? '');
         setHandoffMessage(data.handoff_message || DEFAULT_HANDOFF_MESSAGE);
+        setSchedule(scheduleFromRow(data));
         setHasStoredKey(Boolean(data.has_key));
         setApiKey(data.has_key ? MASKED_KEY : '');
         setKeyEdited(false);
@@ -165,6 +169,9 @@ export function AiConfig() {
     auto_reply_max_per_conversation: maxPerConversation,
     handoff_agent_id: handoffAgentId || null,
     handoff_message: handoffMessage.trim() || null,
+    auto_reply_mode: schedule.autoReplyMode,
+    office_time_zone: schedule.officeTimeZone,
+    office_hours: schedule.officeHours,
   });
 
   const handleTest = async () => {
@@ -245,6 +252,7 @@ export function AiConfig() {
         setSystemPrompt('');
         setHandoffAgentId('');
         setHandoffMessage(DEFAULT_HANDOFF_MESSAGE);
+        setSchedule(DEFAULT_SCHEDULE);
       } else {
         const data = await res.json();
         toast.error(data.error ?? t('removeFailed'));
@@ -476,6 +484,14 @@ export function AiConfig() {
                 disabled={disabled || !isActive}
               />
             </div>
+
+            {configured && <AutoReplyStatusLine />}
+
+            <OfficeHoursFields
+              value={schedule}
+              onChange={setSchedule}
+              disabled={disabled || !autoReplyEnabled}
+            />
 
             <div className="flex items-center justify-between gap-4">
               <div>

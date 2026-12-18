@@ -198,6 +198,8 @@ export interface Conversation {
   ai_autoreply_disabled?: boolean;
   ai_reply_count?: number;
   ai_handoff_summary?: string | null;
+  /** When the bot handed this chat off; null if a person paused it. */
+  ai_handed_off_at?: string | null;
 }
 
 // ============================================================

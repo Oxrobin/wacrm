@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { zonedDayStart, zonedLastNDayKeys } from '@/lib/ai/usage-days'
 
 export const OVERVIEW_RANGES = [1, 7, 30, 90] as const
 export type OverviewRange = (typeof OVERVIEW_RANGES)[number]
@@ -181,6 +182,23 @@ export async function loadOverview(
   const { data, error } = await db.rpc('dashboard_overview', { p_days: days, p_tz: timeZone })
   if (error) throw error
   return data as DashboardOverview
+}
+
+/** Chats the AI answered outside office hours. Only a hint, so 0 on failure. */
+export async function loadAiChatsOutsideHours(
+  db: SupabaseClient,
+  days: number,
+  timeZone: string,
+): Promise<number> {
+  const since = zonedDayStart(zonedLastNDayKeys(days, timeZone)[0], timeZone)
+  const { data, error } = await db.rpc('count_ai_chats_outside_office_hours', {
+    p_since: since.toISOString(),
+  })
+  if (error) {
+    console.error('[dashboard] outside-hours count failed:', error.message)
+    return 0
+  }
+  return data ?? 0
 }
 
 export type Trend = 'up' | 'down' | 'flat'

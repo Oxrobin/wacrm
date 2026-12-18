@@ -6,6 +6,7 @@ vi.mock('@/lib/webhooks/pinned-fetch', () => ({
 }))
 import { generateReply, parseGeneration } from './generate'
 import { AiError, type AiConfig } from './types'
+import { DEFAULT_SCHEDULE } from './office-hours'
 
 function config(overrides: Partial<AiConfig> = {}): AiConfig {
   return {
@@ -19,6 +20,7 @@ function config(overrides: Partial<AiConfig> = {}): AiConfig {
     autoReplyMaxPerConversation: 3,
     handoffAgentId: null,
     handoffMessage: 'A colleague will reply.',
+    schedule: DEFAULT_SCHEDULE,
     embeddingsApiKey: null,
     ...overrides,
   }
