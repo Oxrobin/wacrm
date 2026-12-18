@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type {
   Message,
@@ -53,6 +54,8 @@ interface MessageBubbleProps {
    * stays inline and non-clickable.
    */
   onOpenMedia?: (messageId: string) => void;
+  /** Translation block shown under the original text. */
+  translation?: ReactNode;
 }
 
 /**
@@ -379,6 +382,7 @@ export function MessageBubble({
   reactions,
   onToggleReaction,
   onOpenMedia,
+  translation,
 }: MessageBubbleProps) {
   const t = useTranslations("Inbox.bubble");
 
@@ -417,6 +421,7 @@ export function MessageBubble({
           isAgent={isAgent}
           onOpenMedia={onOpenMedia}
         />
+        {translation}
         <div
           className={cn(
             "mt-1 flex items-center gap-1",

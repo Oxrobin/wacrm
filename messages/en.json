@@ -439,7 +439,21 @@
         "document": "document",
         "audio": "audio"
       },
-      "uploadFailed": "Upload failed."
+      "uploadFailed": "Upload failed.",
+      "translateToggle": "Translate before sending",
+      "translateToggleTo": "Translate before sending → {language}",
+      "translatingPreview": "Translating your message…",
+      "translatePreview": "Translation preview",
+      "translatePreviewTo": "Translation preview: {language}",
+      "sendTranslation": "Send translation",
+      "editTranslation": "Edit",
+      "sendOriginal": "Send original",
+      "translateSendFailed": "Couldn't translate this message. Nothing was sent.",
+      "retryTranslation": "Try again",
+      "closePreview": "Close preview",
+      "draftMeaning": "What this draft says",
+      "draftMeaningLoading": "Translating the draft…",
+      "draftMeaningFailed": "Couldn't translate the draft."
     },
     "bubble": {
       "photo": "Photo",
@@ -556,6 +570,18 @@
       "resumed": "AI resumed.",
       "updateError": "Couldn’t update the AI assistant.",
       "networkError": "Couldn’t reach the server."
+    },
+    "translation": {
+      "translated": "Translated",
+      "translatedFrom": "Translated from {language}",
+      "translate": "Translate",
+      "translating": "Translating…",
+      "hide": "Hide",
+      "show": "Show translation",
+      "failed": "Couldn't translate",
+      "retry": "Retry",
+      "alreadyInLanguage": "Already in your language",
+      "rateLimited": "Too many translations right now. Try again in a moment."
     }
   },
   "PhoneCountrySelect": {
@@ -2303,6 +2329,17 @@
       "textPlaceholder": "The message text to insert",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "translation": {
+      "title": "Chat translation",
+      "description": "Read and answer customers in your own language. Translations use your AI assistant.",
+      "autoLabel": "Auto-translate messages",
+      "autoDesc": "Show a translation under customer messages in other languages. When off, translate messages one at a time.",
+      "languageLabel": "My language",
+      "languageDesc": "Customer messages and AI drafts are translated into this language.",
+      "saved": "Translation settings saved",
+      "saveFailed": "Couldn't save: {message}",
+      "loadFailed": "Couldn't load translation settings. Make sure the latest database migration has been applied."
     }
   },
   "SignupPage": {
@@ -2444,7 +2481,8 @@
       "tokensPerDay": "Tokens per day",
       "byModel": "By model",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# call} other {# calls}}",
-      "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here."
+      "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here.",
+      "translations": "Translation"
     }
   },
   "Interactive": {
@@ -2935,7 +2973,10 @@
         "savedIndexFailed": "Saved, but semantic indexing failed ({message}). Lexical search still works; use Reindex to retry.",
         "savedNotIndexed": "Saved, but indexing failed ({message}). The document is not searchable yet; use Reindex to retry.",
         "savedKeywordOnly": "Saved with keyword search only — your embeddings key could not be decrypted (check ENCRYPTION_KEY, then re-enter the key)."
-      }
+      },
+      "translateFailed": "Could not translate the message.",
+      "translateTooLong": "Text is too long to translate (over {max} characters).",
+      "customerLanguageUnknown": "Could not work out the customer's language."
     },
     "automations": {
       "copyName": "{name} (Copy)",

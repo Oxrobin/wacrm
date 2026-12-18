@@ -39,6 +39,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCan } from "@/hooks/use-can";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -47,7 +48,9 @@ import {
   MEDIA_MAX_BYTES_BY_KIND,
 } from "@/lib/storage/upload-media";
 import { ReplyQuote } from "./reply-quote";
-import { useTranslations } from "next-intl";
+import { TranslationPreview, type PreviewState } from "./translation-preview";
+import { hasTranslatableText, languageName } from "@/lib/translation/languages";
+import { useLocale, useTranslations } from "next-intl";
 import {
   InteractiveBuilder,
   blankButtonsPayload,
@@ -118,6 +121,39 @@ interface MessageComposerProps {
   onOpenTemplates: () => void;
   replyTo?: ReplyDraft | null;
   onClearReply?: () => void;
+  /**
+   * Set when messages can be translated before sending. `customerLang` is
+   * null while the customer's language isn't known; the server then works
+   * it out from their messages.
+   */
+  translation?: { userLang: string; customerLang: string | null } | null;
+}
+
+/** Ask the server to translate composer text. Never sends anything. */
+async function translateText(body: {
+  conversation_id: string;
+  text: string;
+  target_lang?: string;
+}): Promise<
+  { ok: true; text: string | null; lang: string } | { ok: false; error?: string }
+> {
+  try {
+    const res = await fetch("/api/ai/translate/text", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error };
+    // Null means "already in that language" and leads to sending the text
+    // as is, so an unreadable answer must not be mistaken for it.
+    if (data.translated_text !== null && typeof data.translated_text !== "string") {
+      return { ok: false };
+    }
+    return { ok: true, text: data.translated_text, lang: data.target_lang };
+  } catch {
+    return { ok: false };
+  }
 }
 
 function formatDuration(seconds: number): string {
@@ -140,9 +176,11 @@ export function MessageComposer({
   onOpenTemplates,
   replyTo,
   onClearReply,
+  translation,
 }: MessageComposerProps) {
   const t = useTranslations("Inbox.composer");
   const tGate = useTranslations("GatedButton");
+  const locale = useLocale();
 
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -235,10 +273,45 @@ export function MessageComposer({
     el.style.height = `${Math.min(el.scrollHeight, 96)}px`;
   }, []);
 
-  const handleSend = useCallback(async () => {
-    const trimmed = text.trim();
+  // ---- Translate before sending --------------------------------------
+
+  // The user's own choice for this conversation, if they flipped the switch.
+  const [toggle, setToggle] = useState<{ conversationId: string; on: boolean } | null>(null);
+  // Language the server detected when the thread couldn't tell.
+  const [detected, setDetected] = useState<{ conversationId: string; lang: string } | null>(null);
+  const [preview, setPreview] = useState<PreviewState | null>(null);
+  // The last AI draft and what it says in the user's language.
+  const [aiDraft, setAiDraft] = useState<{
+    conversationId: string;
+    text: string;
+    meaning: { status: "loading" | "ready" | "error"; text: string } | null;
+  } | null>(null);
+
+  const customerLang =
+    translation?.customerLang ??
+    (detected?.conversationId === conversationId ? detected.lang : null);
+  const translateOn =
+    !!translation &&
+    (toggle?.conversationId === conversationId
+      ? toggle.on
+      : customerLang !== translation.userLang);
+
+  // Identifies the newest preview request. Bumped whenever an answer still
+  // on its way must be ignored: the text changed, or the thread did. That
+  // keeps a translation from ever reaching a different customer.
+  const previewRequestRef = useRef(0);
+  const dropPreview = useCallback(() => {
+    previewRequestRef.current += 1;
+    setPreview(null);
+  }, []);
+  useEffect(() => dropPreview, [conversationId, dropPreview]);
+
+  const sendText = useCallback((outgoing: string) => {
+    const trimmed = outgoing.trim();
     if (!trimmed || sending || sessionExpired) return;
 
+    dropPreview();
+    setAiDraft(null);
     setSending(true);
     try {
       onSend(trimmed, replyTo?.id);
@@ -249,7 +322,46 @@ export function MessageComposer({
     } finally {
       setSending(false);
     }
-  }, [text, sending, sessionExpired, onSend, replyTo?.id]);
+  }, [sending, sessionExpired, onSend, replyTo?.id, dropPreview]);
+
+  const requestPreview = useCallback(
+    async (source: string) => {
+      const request = ++previewRequestRef.current;
+      setPreview({ status: "loading", text: "", lang: customerLang });
+      const result = await translateText({
+        conversation_id: conversationId,
+        text: source,
+        target_lang: customerLang ?? undefined,
+      });
+      if (request !== previewRequestRef.current) return;
+      if (!result.ok) {
+        setPreview({ status: "error", text: "", lang: customerLang, error: result.error });
+        return;
+      }
+      setDetected({ conversationId, lang: result.lang });
+      if (result.text === null) {
+        // Already written in the customer's language.
+        sendText(source);
+        return;
+      }
+      setPreview({ status: "ready", text: result.text, lang: result.lang });
+    },
+    [conversationId, customerLang, sendText],
+  );
+
+  const handleSend = useCallback(() => {
+    const trimmed = text.trim();
+    // An open preview has its own send buttons.
+    if (!trimmed || sending || sessionExpired || preview) return;
+    // An untouched AI draft is already in the customer's language.
+    const isUntouchedDraft =
+      aiDraft?.conversationId === conversationId && aiDraft.text === trimmed;
+    if (translateOn && !isUntouchedDraft && hasTranslatableText(trimmed)) {
+      void requestPreview(trimmed);
+      return;
+    }
+    sendText(trimmed);
+  }, [text, sending, sessionExpired, preview, aiDraft, conversationId, translateOn, requestPreview, sendText]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -264,9 +376,10 @@ export function MessageComposer({
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       setText(e.target.value);
+      dropPreview();
       adjustHeight();
     },
-    [adjustHeight]
+    [adjustHeight, dropPreview]
   );
 
   // Ask the AI assistant for a suggested reply and drop it into the
@@ -296,6 +409,35 @@ export function MessageComposer({
         return;
       }
       setText(draftText);
+      dropPreview();
+      const userLang = translation?.userLang;
+      const explain = !!userLang && userLang !== customerLang;
+      setAiDraft({
+        conversationId,
+        text: draftText,
+        meaning: explain ? { status: "loading", text: "" } : null,
+      });
+      if (explain) {
+        // Not awaited: the draft is usable while its meaning loads.
+        void translateText({
+          conversation_id: conversationId,
+          text: draftText,
+          target_lang: userLang,
+        }).then((result) => {
+          setAiDraft((d) =>
+            d?.conversationId === conversationId && d.text === draftText
+              ? {
+                  ...d,
+                  meaning: !result.ok
+                    ? { status: "error", text: "" }
+                    : result.text === null
+                      ? null
+                      : { status: "ready", text: result.text },
+                }
+              : d,
+          );
+        });
+      }
       // Let the textarea grow to fit and drop the cursor at the end so
       // the agent can tweak immediately.
       requestAnimationFrame(() => {
@@ -311,7 +453,7 @@ export function MessageComposer({
     } finally {
       setDrafting(false);
     }
-  }, [drafting, conversationId, adjustHeight, t]);
+  }, [drafting, conversationId, adjustHeight, t, translation?.userLang, customerLang, dropPreview]);
 
   // ---- Interactive message + quick replies --------------------------
 
@@ -379,6 +521,7 @@ export function MessageComposer({
         return;
       }
       const body = qr.content_text ?? "";
+      dropPreview();
       // Separate the snippet from any existing draft with a newline so the
       // words don't run together ("Thanks" + "we'll…" → "Thankswe'll…").
       setText((prev) =>
@@ -393,7 +536,7 @@ export function MessageComposer({
         }
       });
     },
-    [openInteractiveBuilder, adjustHeight],
+    [openInteractiveBuilder, adjustHeight, dropPreview],
   );
 
   // Upload a captured file to chat-media and stage it as a draft.
@@ -550,6 +693,12 @@ export function MessageComposer({
     setDraft((d) => (d ? { ...d, caption } : d));
   }, []);
 
+  // Only while the draft is unedited: after that it may say something else.
+  const draftMeaning =
+    aiDraft?.conversationId === conversationId && aiDraft.text === text.trim()
+      ? aiDraft.meaning
+      : null;
+
   // ---- Render --------------------------------------------------------
 
   return (
@@ -611,6 +760,42 @@ export function MessageComposer({
           e.target.value = "";
         }}
       />
+
+      {!draft && !recording && draftMeaning && (
+        <div className="mb-2 rounded-xl border border-border bg-muted/40 px-3 py-2">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Sparkles className="h-3.5 w-3.5" />
+            {t("draftMeaning")}
+          </p>
+          {draftMeaning.status === "loading" ? (
+            <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              {t("draftMeaningLoading")}
+            </p>
+          ) : draftMeaning.status === "error" ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("draftMeaningFailed")}
+            </p>
+          ) : (
+            <p
+              dir="auto"
+              className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-sm text-foreground"
+            >
+              {draftMeaning.text}
+            </p>
+          )}
+        </div>
+      )}
+      {!draft && !recording && preview && (
+        <TranslationPreview
+          preview={preview}
+          onChange={(next) => setPreview((p) => (p ? { ...p, text: next } : p))}
+          onSend={() => sendText(preview.text)}
+          onSendOriginal={() => sendText(text)}
+          onRetry={() => void requestPreview(text.trim())}
+          onClose={dropPreview}
+        />
+      )}
 
       {draft ? (
         <MediaDraftPreview
@@ -776,7 +961,7 @@ export function MessageComposer({
             size="sm"
             canAct={!readOnly}
             gateReason={tGate("reasons.sendMessages")}
-            disabled={!text.trim() || sessionExpired || sending}
+            disabled={!text.trim() || sessionExpired || sending || !!preview}
             onClick={handleSend}
             className="order-1 h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40 sm:order-3"
           >
@@ -789,9 +974,23 @@ export function MessageComposer({
           `items-end` buttons below the textarea. Indented to line up
           under the textarea left edge. */}
       {!draft && !recording && (
-        <p className="mt-1 pl-1 text-[10px] text-muted-foreground sm:pl-[5.5rem]">
-          {t("draftHint")}
-        </p>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pl-1 sm:pl-[5.5rem]">
+          <p className="text-[10px] text-muted-foreground">{t("draftHint")}</p>
+          {translation && !inputsDisabled && (
+            <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground">
+              <Switch
+                checked={translateOn}
+                onCheckedChange={(on) => {
+                  setToggle({ conversationId, on });
+                  dropPreview();
+                }}
+              />
+              {customerLang && customerLang !== translation.userLang
+                ? t("translateToggleTo", { language: languageName(customerLang, locale) })
+                : t("translateToggle")}
+            </label>
+          )}
+        </div>
       )}
 
       {/* Interactive-message builder dialog. */}

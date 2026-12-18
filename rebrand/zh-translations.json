@@ -544,7 +544,21 @@
         "document": "文件",
         "audio": "音频"
       },
-      "uploadFailed": "上传失败。"
+      "uploadFailed": "上传失败。",
+      "translateToggle": "发送前翻译",
+      "translateToggleTo": "发送前翻译 → {language}",
+      "translatingPreview": "正在翻译您的消息…",
+      "translatePreview": "译文预览",
+      "translatePreviewTo": "译文预览：{language}",
+      "sendTranslation": "发送译文",
+      "editTranslation": "编辑",
+      "sendOriginal": "发送原文",
+      "translateSendFailed": "无法翻译这条消息，尚未发送任何内容。",
+      "retryTranslation": "重试",
+      "closePreview": "关闭预览",
+      "draftMeaning": "草稿的意思",
+      "draftMeaningLoading": "正在翻译草稿…",
+      "draftMeaningFailed": "无法翻译草稿。"
     },
     "bubble": {
       "photo": "图片",
@@ -661,6 +675,18 @@
       "resumed": "AI 已恢复。",
       "updateError": "无法更新 AI 助手设置。",
       "networkError": "无法连接服务器。"
+    },
+    "translation": {
+      "translated": "已翻译",
+      "translatedFrom": "译自{language}",
+      "translate": "翻译",
+      "translating": "正在翻译…",
+      "hide": "收起",
+      "show": "显示译文",
+      "failed": "翻译失败",
+      "retry": "重试",
+      "alreadyInLanguage": "已是您的语言",
+      "rateLimited": "翻译请求过多，请稍后再试。"
     }
   },
   "Contacts": {
@@ -1047,7 +1073,8 @@
       "tokensPerDay": "每日 Token",
       "byModel": "按模型",
       "modelCalls": "{tokens} tok · {count, plural, other {# 次调用}}",
-      "partialWindow": "仅显示部分时间段——用量较大，此处只汇总最近的记录。"
+      "partialWindow": "仅显示部分时间段——用量较大，此处只汇总最近的记录。",
+      "translations": "翻译"
     }
   },
   "Interactive": {
@@ -1074,5 +1101,25 @@
     "addRow": "添加选项",
     "addSection": "添加分组",
     "defaultListButton": "菜单"
+  },
+  "Settings": {
+    "translation": {
+      "title": "聊天翻译",
+      "description": "用您自己的语言阅读和回复客户消息。翻译由您的 AI 助手完成。",
+      "autoLabel": "自动翻译消息",
+      "autoDesc": "在其他语言的客户消息下方显示译文。关闭后，可逐条翻译。",
+      "languageLabel": "我的语言",
+      "languageDesc": "客户消息和 AI 草稿会翻译成这种语言。",
+      "saved": "翻译设置已保存",
+      "saveFailed": "无法保存：{message}",
+      "loadFailed": "无法加载翻译设置。请确认已应用最新的数据库迁移。"
+    }
+  },
+  "Api": {
+    "ai": {
+      "translateFailed": "无法翻译该消息。",
+      "translateTooLong": "文本过长，无法翻译（超过 {max} 个字符）。",
+      "customerLanguageUnknown": "无法识别客户使用的语言。"
+    }
   }
 }

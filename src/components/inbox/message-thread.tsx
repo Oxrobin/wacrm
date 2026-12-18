@@ -4,6 +4,15 @@ import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } fr
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { usePresence } from "@/hooks/use-presence";
+import { useCan } from "@/hooks/use-can";
+import { useTranslationPrefs } from "@/hooks/use-translation-prefs";
+import { useMessageTranslations } from "@/hooks/use-message-translations";
+import { fetchAiAccountStatus } from "@/lib/ai/account-status-cache";
+import {
+  customerLanguage,
+  entryKey,
+  needsTranslation,
+} from "@/lib/translation/queue";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { presenceLabel } from "@/lib/presence";
 import { cn } from "@/lib/utils";
@@ -41,6 +50,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageBubble } from "./message-bubble";
 import { MessageActions } from "./message-actions";
+import { MessageTranslation } from "./message-translation";
 import { MediaLightbox } from "./media-lightbox";
 import { collectMediaGallery } from "@/lib/media/gallery";
 import {
@@ -193,10 +203,13 @@ export function MessageThread({
   const tTimer = useTranslations("Inbox.sessionTimer");
   const tQuote = useTranslations("Inbox.replyQuote");
 
-  const { user } = useAuth();
+  const { user, accountId } = useAuth();
   const { getPresence, getRow, now } = usePresence();
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Whether the reader is at the newest message, so a translation
+  // appearing there doesn't push it out of view.
+  const atBottomRef = useRef(true);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
   const [olderPages, setOlderPages] = useState<{
     conversationId: string;
@@ -348,6 +361,50 @@ export function MessageThread({
     },
     [conversationId],
   );
+
+  // Chat translation. Everything stays off until the user's settings are
+  // loaded, so a database without migration 071 just has no translation.
+  const { prefs: translationPrefs } = useTranslationPrefs();
+  const canSend = useCan("send-messages");
+  const [aiOn, setAiOn] = useState(false);
+  useEffect(() => {
+    if (!accountId) return;
+    let alive = true;
+    void fetchAiAccountStatus(accountId).then((s) => {
+      if (alive) setAiOn(s.aiOn);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [accountId]);
+  const userLang = translationPrefs?.language ?? null;
+  const autoTranslate = translationPrefs?.autoTranslate ?? false;
+  const canTranslate = aiOn && canSend;
+  const {
+    entries: translations,
+    ready: translationsReady,
+    translate,
+  } = useMessageTranslations({
+    conversationId,
+    messages,
+    targetLang: userLang,
+    auto: autoTranslate,
+    canRequest: canTranslate,
+  });
+  const tTranslation = useTranslations("Inbox.translation");
+  const handleTranslate = useCallback(
+    async (msg: Message) => {
+      if ((await translate(msg)) === "rate_limited") {
+        toast.error(tTranslation("rateLimited"));
+      }
+    },
+    [translate, tTranslation],
+  );
+  const composerTranslation = useMemo(() => {
+    if (!userLang || !translationsReady || !canTranslate) return null;
+    const customer = customerLanguage(messages, translations, userLang);
+    return customer.hasText ? { userLang, customerLang: customer.lang } : null;
+  }, [userLang, translationsReady, canTranslate, messages, translations]);
 
   // Fetch messages whenever the selected conversation changes. Kept
   // separate from the unread-reset effect so that incoming messages
@@ -571,7 +628,14 @@ export function MessageThread({
       return;
     }
     el.scrollTop = el.scrollHeight;
+    atBottomRef.current = true;
   }, [messages]);
+
+  // Translations arrive after the messages and make bubbles taller.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el && atBottomRef.current) el.scrollTop = el.scrollHeight;
+  }, [translations]);
 
   const handleSend = useCallback(
     async (text: string, replyToId?: string) => {
@@ -1192,7 +1256,15 @@ export function MessageThread({
       </div>
 
       {/* Messages Area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+      <div
+        ref={scrollRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          atBottomRef.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        }}
+        className="flex-1 overflow-y-auto px-4 py-4"
+      >
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -1268,6 +1340,18 @@ export function MessageThread({
                           reactions={msgReactions}
                           onToggleReaction={handlePillToggle}
                           onOpenMedia={handleMediaChange}
+                          translation={
+                            userLang &&
+                            translationsReady &&
+                            needsTranslation(msg, userLang) ? (
+                              <MessageTranslation
+                                entry={translations[entryKey(userLang, msg.id)]}
+                                auto={autoTranslate}
+                                canRequest={canTranslate}
+                                onTranslate={() => void handleTranslate(msg)}
+                              />
+                            ) : null
+                          }
                         />
                       </MessageActions>
                     );
@@ -1305,6 +1389,7 @@ export function MessageThread({
         onOpenTemplates={handleOpenTemplates}
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
+        translation={composerTranslation}
       />
 
       <TemplatePicker

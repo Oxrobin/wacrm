@@ -16,6 +16,8 @@ export interface GenerateArgs {
   systemPrompt: string
   /** Recent conversation turns, oldest first. */
   messages: ChatMessage[]
+  /** Overrides the default reply-length cap (translations can be longer). */
+  maxOutputTokens?: number
 }
 
 /**
@@ -33,6 +35,7 @@ export async function generateReply(args: GenerateArgs): Promise<GenerateResult>
     messages,
     timeoutMs,
     baseUrl: config.baseUrl,
+    maxOutputTokens: args.maxOutputTokens,
   }
 
   let result: { text: string; usage: AiUsage | null }

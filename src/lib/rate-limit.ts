@@ -207,6 +207,12 @@ export const RATE_LIMITS = {
    *  capping a stampede; excess inbounds simply don't get an auto-reply
    *  (they still land in the inbox for a human). */
   aiAutoReplyAccount: { limit: 30, windowMs: 60_000 },
+  /** Inbox translation, per user. One call carries up to five messages,
+   *  so this covers opening several long threads in a row. */
+  aiTranslate: { limit: 60, windowMs: 60_000 },
+  /** Inbox translation, per account: protects the shared BYO key when a
+   *  whole team opens untranslated threads at once. */
+  aiTranslateAccount: { limit: 120, windowMs: 60_000 },
   whatsappAdmin: { limit: 30, windowMs: 60_000 },
   whatsappHealth: { limit: 30, windowMs: 60_000 },
   whatsappMedia: { limit: 240, windowMs: 60_000 },

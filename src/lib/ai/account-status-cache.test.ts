@@ -23,7 +23,7 @@ beforeEach(() => {
 describe('fetchAiAccountStatus', () => {
   it('serves a cached status within the TTL', async () => {
     const fetchImpl = vi.fn(async () => configResponse(LIVE)) as unknown as typeof fetch
-    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: true })
+    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: true, aiOn: true })
     clock += AI_ACCOUNT_STATUS_TTL_MS - 1
     await fetchAiAccountStatus('acc', fetchImpl, now)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
@@ -36,7 +36,7 @@ describe('fetchAiAccountStatus', () => {
       .mockResolvedValueOnce(configResponse(OFF)) as unknown as typeof fetch
     await fetchAiAccountStatus('acc', fetchImpl, now)
     clock += AI_ACCOUNT_STATUS_TTL_MS
-    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: false })
+    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: false, aiOn: true })
   })
 
   it('refetches immediately after invalidation', async () => {
@@ -46,7 +46,7 @@ describe('fetchAiAccountStatus', () => {
       .mockResolvedValueOnce(configResponse(OFF)) as unknown as typeof fetch
     await fetchAiAccountStatus('acc', fetchImpl, now)
     invalidateAiAccountStatus()
-    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: false })
+    expect(await fetchAiAccountStatus('acc', fetchImpl, now)).toEqual({ autoReplyOn: false, aiOn: true })
   })
 
   it('keeps accounts separate and does not cache failures', async () => {
@@ -55,10 +55,10 @@ describe('fetchAiAccountStatus', () => {
       .mockResolvedValueOnce(configResponse({}, false))
       .mockResolvedValueOnce(configResponse(LIVE))
       .mockResolvedValueOnce(configResponse(OFF)) as unknown as typeof fetch
-    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: false })
-    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: true })
-    expect(await fetchAiAccountStatus('b', fetchImpl, now)).toEqual({ autoReplyOn: false })
-    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: true })
+    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: false, aiOn: false })
+    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: true, aiOn: true })
+    expect(await fetchAiAccountStatus('b', fetchImpl, now)).toEqual({ autoReplyOn: false, aiOn: true })
+    expect(await fetchAiAccountStatus('a', fetchImpl, now)).toEqual({ autoReplyOn: true, aiOn: true })
     expect(fetchImpl).toHaveBeenCalledTimes(3)
   })
 })
