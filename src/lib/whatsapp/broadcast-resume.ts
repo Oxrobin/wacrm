@@ -24,6 +24,9 @@ import { chunk } from '@/lib/supabase/paged-query';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import { sanitizePhoneForMeta, isValidE164 } from '@/lib/whatsapp/phone-utils';
+import { getT } from '@/lib/i18n/translate';
+
+const t = getT('LibErrors.broadcastResume');
 
 /** Which recipients a resume pass picks up. */
 export type ResumeScope = 'pending' | 'failed' | 'all';
@@ -150,7 +153,7 @@ export async function planBroadcastResume(
     .maybeSingle();
 
   if (bcError || !broadcast) {
-    throw new BroadcastError('not_found', 'Broadcast not found', 404);
+    throw new BroadcastError('not_found', t('notFound'), 404);
   }
 
   const statuses = scopeStatuses(scope);
@@ -182,7 +185,7 @@ export async function planBroadcastResume(
 
     if (recError) {
       console.error('[broadcast-resume] recipient load failed:', recError.message);
-      throw new BroadcastError('internal', 'Failed to load recipients', 500);
+      throw new BroadcastError('internal', t('loadRecipientsFailed'), 500);
     }
 
     const rows = (rawRows ?? []) as RecipientRow[];
@@ -206,7 +209,7 @@ export async function planBroadcastResume(
       .from('broadcast_recipients')
       .update({
         status: 'failed',
-        error_message: 'No valid phone number on contact',
+        error_message: t('noValidPhone'),
       })
       .in('id', ids);
   }
@@ -219,8 +222,8 @@ export async function planBroadcastResume(
     throw new BroadcastError(
       'nothing_to_resume',
       scope === 'failed'
-        ? 'This broadcast has no failed recipients to retry'
-        : 'This broadcast has no recipients left to send',
+        ? t('nothingToRetry')
+        : t('nothingToSend'),
       400
     );
   }
@@ -233,7 +236,7 @@ export async function planBroadcastResume(
   if (configError || !config) {
     throw new BroadcastError(
       'whatsapp_not_configured',
-      'WhatsApp not configured. Please set up your WhatsApp integration first.',
+      t('notConfigured'),
       400
     );
   }
@@ -247,7 +250,7 @@ export async function planBroadcastResume(
   if (resolvedTemplate.malformed) {
     throw new BroadcastError(
       'template_malformed',
-      'Template row is malformed locally — run "Sync from Meta" in Settings to repair it before resuming.',
+      t('templateMalformed'),
       500
     );
   }

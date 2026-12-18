@@ -140,6 +140,17 @@ function slotColor(nodeType: NodeType, slotId: string, fallback: string) {
   return fallback;
 }
 
+/** Fixed branches are translated; buttons and list rows keep their own title. */
+function slotLabel<L extends string | undefined>(
+  slot: { id: string; label: L },
+  t: ReturnType<typeof useTranslations>
+): L | string {
+  if (!slot.label) return slot.label;
+  return slot.id === 'next' || slot.id === 'true' || slot.id === 'false'
+    ? t(`edges.${slot.id}`)
+    : slot.label;
+}
+
 function FlowNodeCard({ data, selected }: NodeProps) {
   const t = useTranslations('Flows.builder');
   const { node, isEntry, isFlashed } = data as NodeData;
@@ -226,8 +237,8 @@ function FlowNodeCard({ data, selected }: NodeProps) {
               key={slot.id}
               className="text-muted-foreground relative flex items-center justify-between gap-2 rounded px-1 py-0.5 text-[11px]"
             >
-              <span className="truncate" title={slot.label}>
-                {slot.label}
+              <span className="truncate" title={slotLabel(slot, t)}>
+                {slotLabel(slot, t)}
               </span>
               <Handle
                 type="source"
@@ -377,7 +388,7 @@ function FlowCanvasInner() {
       source: e.source,
       target: e.target,
       sourceHandle: e.sourceHandle,
-      label: e.label,
+      label: slotLabel({ id: e.sourceHandle, label: e.label }, t),
       // Mode-aware via CSS tokens so edge chrome flips with light/dark.
       labelStyle: { fill: 'var(--muted-foreground)', fontSize: 11 },
       labelBgStyle: { fill: 'var(--card)' },
@@ -387,7 +398,7 @@ function FlowCanvasInner() {
     }));
 
     return rfEdges;
-  }, [builderNodes]);
+  }, [builderNodes, t]);
 
   const handleNodesChange = useCallback(
     (changes: NodeChange<RfNode<NodeData>>[]) => {

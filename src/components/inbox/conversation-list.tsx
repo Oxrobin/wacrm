@@ -48,6 +48,12 @@ const STATUS_COLORS: Record<ConversationStatus, string> = {
   closed: "bg-muted-foreground",
 };
 
+const STATUS_LABEL_KEYS: Record<ConversationStatus, string> = {
+  open: "filterOpen",
+  pending: "filterPending",
+  closed: "filterClosed",
+};
+
 
 export function ConversationList({
   activeConversationId,
@@ -525,7 +531,7 @@ function ConversationItem({
                 "h-2 w-2 rounded-full",
                 STATUS_COLORS[conversation.status]
               )}
-              title={conversation.status}
+              title={t(STATUS_LABEL_KEYS[conversation.status])}
             />
           </div>
         </div>

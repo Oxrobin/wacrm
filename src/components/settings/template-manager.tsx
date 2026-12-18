@@ -587,7 +587,7 @@ export function TemplateManager() {
                           }`}
                           title={t('qualityScoreTitle')}
                         >
-                          {template.quality_score}
+                          {t(`quality.${template.quality_score}`)}
                         </span>
                       )}
                     </div>

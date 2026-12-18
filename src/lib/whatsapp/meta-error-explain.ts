@@ -14,6 +14,8 @@
  * Error codes: https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes
  */
 
+import { getT } from '@/lib/i18n/translate'
+
 /** Which call of the connect flow failed. */
 export type MetaConnectStep =
   | 'verify_number'
@@ -67,18 +69,10 @@ export interface MetaErrorContext {
   wabaId?: string | null
 }
 
-const STEP_LABEL: Record<MetaConnectStep, string> = {
-  verify_number: 'reading the phone number',
-  waba_phone_numbers: 'listing the phone numbers under the WhatsApp Business Account',
-  register: 'registering the phone number',
-  subscribe_waba: 'subscribing the WhatsApp Business Account to the app',
-  subscribed_apps: 'reading the WhatsApp Business Account subscriptions',
-}
+const t = getT('LibErrors.meta')
 
-const TOKEN_HINT =
-  'Generate a permanent token in Meta Business Settings → System Users → Generate token, ' +
-  'with the whatsapp_business_management and whatsapp_business_messaging permissions, ' +
-  'and paste it into Permanent Access Token.'
+/** What we were doing when the call failed, for use inside a sentence. */
+const stepLabel = (step: MetaConnectStep) => t(`steps.${step}`)
 
 const RATE_LIMIT_CODES = new Set([4, 17, 32, 613, 80007, 130429, 131048, 131056])
 const TEMPORARY_CODES = new Set([1, 2, 131000, 133004, 133016])
@@ -98,13 +92,13 @@ function objectForStep(
   ctx: MetaErrorContext,
 ): { field: MetaErrorField; noun: string; id: string | null } {
   if (step === 'verify_number' || step === 'register') {
-    return { field: 'phone_number_id', noun: 'Phone Number ID', id: ctx.phoneNumberId ?? null }
+    return { field: 'phone_number_id', noun: t('phoneNumberId'), id: ctx.phoneNumberId ?? null }
   }
-  return { field: 'waba_id', noun: 'WhatsApp Business Account ID', id: ctx.wabaId ?? null }
+  return { field: 'waba_id', noun: t('wabaId'), id: ctx.wabaId ?? null }
 }
 
 function withId(noun: string, id: string | null): string {
-  return id ? `${noun} ${id}` : `the ${noun}`
+  return id ? t('withId', { noun, id }) : t('withoutId', { noun })
 }
 
 /**
@@ -121,8 +115,7 @@ export function explainMetaError(
     const message = err instanceof Error ? err.message : String(err)
     return {
       summary:
-        `Could not reach the Meta Graph API while ${STEP_LABEL[step]}: ${message}. ` +
-        'Check that this server has outbound internet access to graph.facebook.com and try again.',
+        t('unreachable', { step: stepLabel(step), message }),
       field: null,
       side: 'meta',
       httpStatus: 502,
@@ -160,12 +153,12 @@ export function explainMetaError(
   if (code === 190 || (code === null && err.type === 'OAuthException')) {
     const why =
       subcode === 463
-        ? 'The access token has expired.'
+        ? t('tokenExpired')
         : subcode === 460 || subcode === 467
-          ? 'The access token has been invalidated (password change, revoked session, or token reset).'
-          : 'Meta rejected the access token as invalid.'
+          ? t('tokenInvalidated')
+          : t('tokenInvalid')
     return build(
-      `${why} Temporary tokens from the API Setup page expire after 24 hours. ${TOKEN_HINT}`,
+      t('tokenHelp', { reason: why }),
       'access_token',
       'user',
     )
@@ -174,10 +167,7 @@ export function explainMetaError(
   // --- Permissions --------------------------------------------------------
   if (code === 10 || (code !== null && code >= 200 && code <= 299)) {
     return build(
-      `The access token is not allowed to perform this action (${STEP_LABEL[step]}). ` +
-        'Its System User needs the whatsapp_business_management and whatsapp_business_messaging ' +
-        'permissions AND must be assigned to this WhatsApp Business Account ' +
-        '(Business Settings → System Users → Add assets → WhatsApp accounts). Then generate a new token.',
+      t('notAllowed', { step: stepLabel(step) }),
       'access_token',
       'user',
     )
@@ -185,9 +175,7 @@ export function explainMetaError(
 
   if (code === 131005) {
     return build(
-      `Meta denied access while ${STEP_LABEL[step]}: the business that owns the token cannot manage ` +
-        `${withId(target.noun, target.id)}. Assign the System User to this WhatsApp Business Account ` +
-        'in Business Settings and make sure the token has whatsapp_business_management.',
+      t('accessDenied', { step: stepLabel(step), target: withId(target.noun, target.id) }),
       'access_token',
       'user',
     )
@@ -203,9 +191,7 @@ export function explainMetaError(
       ))
   if (looksLikeMissingObject) {
     return build(
-      `Meta cannot find ${withId(target.noun, target.id)}, or the business that owns the access token ` +
-        `does not own it. Copy the ${target.noun} exactly from Meta → WhatsApp → API Setup and check the ` +
-        'token was generated inside the same Business portfolio.',
+      t('notFound', { target: withId(target.noun, target.id), noun: target.noun }),
       target.field,
       'user',
     )
@@ -214,15 +200,13 @@ export function explainMetaError(
   if (code === 100) {
     if (step === 'register' && /pin/i.test(err.message)) {
       return build(
-        `Meta rejected the two-step verification PIN: ${err.message}. Enter the 6-digit PIN set in ` +
-          'WhatsApp Manager → Phone numbers → Two-step verification.',
+        t('pinRejected', { message: err.message }),
         'pin',
         'user',
       )
     }
     return build(
-      `Meta rejected a parameter while ${STEP_LABEL[step]}: ${err.message}. Check that the ` +
-        `${target.noun} is copied exactly (digits only, no spaces).`,
+      t('badParameter', { step: stepLabel(step), message: err.message, noun: target.noun }),
       target.field,
       'user',
     )
@@ -231,40 +215,35 @@ export function explainMetaError(
   // --- Registration / PIN --------------------------------------------------
   if (code === 133010) {
     return build(
-      'This phone number is not registered with the WhatsApp Cloud API yet. Enter the two-step ' +
-        'verification PIN below and save again so wacrm can register it (POST /register).',
+      t('notRegistered'),
       'pin',
       'user',
     )
   }
   if (code === 133005 || code === 136025) {
     return build(
-      'The two-step verification PIN is wrong. Use the 6-digit PIN set in WhatsApp Manager → ' +
-        'Phone numbers → Two-step verification (or reset it there), then save again.',
+      t('pinWrong'),
       'pin',
       'user',
     )
   }
   if (code === 133008 || code === 133009) {
     return build(
-      'Meta has temporarily locked PIN attempts for this number after too many wrong guesses. ' +
-        'Wait a while before saving again with the correct PIN.',
+      t('pinLocked'),
       'pin',
       'meta',
     )
   }
   if (code === 133006) {
     return build(
-      'Meta requires this phone number to be re-verified. Open WhatsApp Manager → Phone numbers, ' +
-        'complete verification (SMS or voice), then save again.',
+      t('reverify'),
       'meta_account',
       'meta',
     )
   }
   if (code === 133015) {
     return build(
-      'This phone number was recently deleted from WhatsApp and cannot be registered yet. ' +
-        'Meta blocks re-registration for a period after deletion — try again later.',
+      t('recentlyDeleted'),
       'meta_account',
       'meta',
     )
@@ -273,17 +252,14 @@ export function explainMetaError(
   // --- Account state ------------------------------------------------------
   if (code === 131031) {
     return build(
-      'Meta has restricted or locked this WhatsApp Business Account, so nothing in wacrm can ' +
-        'connect it. Open Meta Business Manager → Account quality (or WhatsApp Manager → Overview) ' +
-        'to see the restriction and appeal it.',
+      t('accountRestricted'),
       'meta_account',
       'meta',
     )
   }
   if (code === 368) {
     return build(
-      'Meta has temporarily blocked this account for a policy violation. Review the notice in ' +
-        'Meta Business Manager → Account quality; the block lifts on its own or after an appeal.',
+      t('policyBlocked'),
       'meta_account',
       'meta',
     )
@@ -292,26 +268,24 @@ export function explainMetaError(
   // --- Throttling / transient ------------------------------------------------
   if (RATE_LIMIT_CODES.has(code ?? -1)) {
     return build(
-      'Meta is rate-limiting this app or WhatsApp Business Account right now. Nothing needs ' +
-        'changing — wait a few minutes and try again.',
+      t('rateLimited'),
       null,
       'meta',
     )
   }
   if (TEMPORARY_CODES.has(code ?? -1)) {
     return build(
-      `Meta returned a temporary error while ${STEP_LABEL[step]} (code ${code}). Retry in a minute; ` +
-        'if it keeps happening, check metastatus.com and quote the trace id to Meta support.',
+      t('temporary', { step: stepLabel(step), code: String(code) }),
       null,
       'meta',
     )
   }
 
   // --- Fallback: keep Meta's words -------------------------------------------
-  const trace = fbtraceId ? ` Trace id ${fbtraceId}.` : ''
-  const codeText = code !== null ? ` (code ${code}${subcode !== null ? `/${subcode}` : ''})` : ''
+  const trace = fbtraceId ? t('traceSuffix', { id: fbtraceId }) : ''
+  const codeText = code !== null ? t('codeSuffix', { code: `${code}${subcode !== null ? `/${subcode}` : ''}` }) : ''
   return build(
-    `Meta returned an error while ${STEP_LABEL[step]}${codeText}: ${metaMessage}.${trace}`,
+    t('other', { step: stepLabel(step), code: codeText, message: metaMessage, trace }),
     null,
     'meta',
   )

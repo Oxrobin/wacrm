@@ -42,6 +42,7 @@ import {
   getRecipientStatus,
 } from '@/lib/broadcast-status';
 import { isBroadcastDeliveryInFlight } from '@/lib/whatsapp/broadcast-delivery-lease';
+import { APP_FORMAT_LOCALE } from '@/lib/i18n/format-locale';
 import { useTranslations } from 'next-intl';
 
 interface StatCardProps {
@@ -366,7 +367,7 @@ export default function BroadcastDetailPage() {
               <span className="min-w-0 wrap-anywhere">{t('template', { name: broadcast.template_name })}</span>
               <span>-</span>
               <span>
-                {t('createdAt', { date: new Date(broadcast.created_at).toLocaleDateString() })}
+                {t('createdAt', { date: new Date(broadcast.created_at).toLocaleDateString(APP_FORMAT_LOCALE) })}
               </span>
             </div>
           </div>
@@ -618,17 +619,17 @@ export default function BroadcastDetailPage() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {recipient.sent_at
-                          ? new Date(recipient.sent_at).toLocaleString()
+                          ? new Date(recipient.sent_at).toLocaleString(APP_FORMAT_LOCALE)
                           : '-'}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {recipient.delivered_at
-                          ? new Date(recipient.delivered_at).toLocaleString()
+                          ? new Date(recipient.delivered_at).toLocaleString(APP_FORMAT_LOCALE)
                           : '-'}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {recipient.read_at
-                          ? new Date(recipient.read_at).toLocaleString()
+                          ? new Date(recipient.read_at).toLocaleString(APP_FORMAT_LOCALE)
                           : '-'}
                       </TableCell>
                       <TableCell className="max-w-xs min-w-24 text-xs whitespace-normal wrap-anywhere text-red-400">

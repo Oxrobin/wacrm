@@ -72,6 +72,7 @@ import {
   PRESENCE_DOT_CLASS,
   PresenceDot,
 } from '@/components/presence/presence-dot';
+import { APP_FORMAT_LOCALE } from '@/lib/i18n/format-locale';
 import { InviteMemberDialog } from './invite-member-dialog';
 import { LeaveAccountCard } from './leave-account-card';
 import { SettingsPanelHead } from './settings-panel-head';
@@ -109,7 +110,7 @@ const EDITABLE_ROLES: { value: AccountRole }[] = [
 function fmtDate(iso: string): string {
   // Match the rest of the dashboard's locale-light formatting.
   const d = new Date(iso);
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(APP_FORMAT_LOCALE, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

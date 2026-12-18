@@ -61,6 +61,7 @@ export function ContactDetailView({
   onUpdated,
 }: ContactDetailViewProps) {
   const t = useTranslations('Contacts.detailView');
+  const tDeal = useTranslations('Pipelines.card');
   const locale = useLocale();
   const supabase = createClient();
   const { accountId, defaultCurrency } = useAuth();
@@ -735,7 +736,7 @@ export function ContactDetailView({
                                   : 'text-red-400'
                               }
                             >
-                              {deal.status}
+                              {tDeal(deal.status === 'won' ? 'won' : 'lost')}
                             </span>
                           )}
                         </div>

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   API_SCOPES,
-  SCOPE_DESCRIPTIONS,
   hasScope,
   isApiScope,
   normalizeScopes,
 } from './scopes';
+import en from '../../../messages/en.json';
 
 describe('isApiScope', () => {
   it('accepts every declared scope', () => {
@@ -54,10 +54,10 @@ describe('hasScope', () => {
   });
 });
 
-describe('SCOPE_DESCRIPTIONS', () => {
+describe('scope descriptions', () => {
   it('has a description for every scope', () => {
     for (const s of API_SCOPES) {
-      expect(SCOPE_DESCRIPTIONS[s]).toBeTruthy();
+      expect(en.Settings.apiKeys.scopeDescriptions[s]).toBeTruthy();
     }
   });
 });

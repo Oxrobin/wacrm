@@ -58,7 +58,9 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "flows": "Flujos",
+    "agents": "Agentes de IA"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -1613,6 +1615,11 @@
           "label": "Fin",
           "blurb": "Termina el flujo"
         }
+      },
+      "edges": {
+        "next": "Siguiente",
+        "true": "Verdadero",
+        "false": "Falso"
       }
     },
     "validation": {
@@ -1918,6 +1925,11 @@
         "Marketing": "Marketing",
         "Utility": "Utilidad",
         "Authentication": "Autenticación"
+      },
+      "quality": {
+        "GREEN": "Verde",
+        "YELLOW": "Amarillo",
+        "RED": "Rojo"
       }
     },
     "roles": {
@@ -2174,7 +2186,7 @@
     },
     "apiKeys": {
       "title": "Claves de API",
-      "description": "Las claves autentican la API REST pública (<apiCode>/api/v1</apiCode>) para que construyas tus propias automatizaciones. Envíalas como <headerCode>Authorization: Bearer &lt;key&gt;</headerCode>.",
+      "description": "Las claves autentican la API REST pública (<apiCode>/api/v1</apiCode>) para que construyas tus propias automatizaciones. Envíalas como <headerCode>Authorization: Bearer '<key>'</headerCode>.",
       "newApiKey": "Nueva clave de API",
       "noApiKeys": "Aún no hay claves de API.",
       "createOneHint": "Haz clic en <bold>Nueva clave de API</bold> para crear una.",
@@ -2208,7 +2220,16 @@
       "newKeyTitle": "Nueva clave de API",
       "newKeyDesc": "Nómbrala según la integración que la usará y concede solo los alcances que necesite.",
       "done": "Listo",
-      "networkError": "No se pudo conectar con el servidor"
+      "networkError": "No se pudo conectar con el servidor",
+      "scopeDescriptions": {
+        "messages:send": "Enviar mensajes de WhatsApp",
+        "messages:read": "Leer mensajes y su estado de entrega",
+        "contacts:read": "Listar y leer contactos",
+        "contacts:write": "Crear y actualizar contactos",
+        "conversations:read": "Listar y leer conversaciones",
+        "broadcasts:send": "Iniciar campañas de difusión",
+        "webhooks:manage": "Registrar y gestionar webhooks de eventos"
+      }
     },
     "deals": {
       "title": "Negocios y moneda",
@@ -2303,7 +2324,8 @@
         "team_offline": "Now: within office hours but no teammate is online, so the AI will reply"
       },
       "timeHour": "{label}, hour",
-      "timeMinute": "{label}, minute"
+      "timeMinute": "{label}, minute",
+      "loading": "Cargando la configuración de IA…"
     },
     "aiKnowledge": {
       "loadFailed": "Error al cargar la base de conocimiento",
@@ -2743,6 +2765,65 @@
       "noContactForConversation": "no se pudo resolver la conversación: sin contacto",
       "noConversation": "no se puede enviar: el contacto no tiene una conversación existente",
       "tagAddedNoConversation": "la automatización tag_added no puede enviar: el contacto no tiene una conversación existente"
+    },
+    "sendMessage": {
+      "captionTooLong": "Caption exceeds the 1024-character limit",
+      "conversationNotFound": "Conversation not found",
+      "invalidPhone": "Invalid phone number format",
+      "noAddress": "Contact has no phone number or WhatsApp user ID",
+      "notConfigured": "WhatsApp not configured. Please set up your WhatsApp integration first.",
+      "templateMalformed": "Template row is malformed locally — run \"Sync from Meta\" in Settings to repair it.",
+      "metaError": "Meta API error: {message}",
+      "savedFailed": "Message sent to Meta but failed to save to DB: {message}"
+    },
+    "broadcastResume": {
+      "notFound": "Broadcast not found",
+      "loadRecipientsFailed": "Failed to load recipients",
+      "noValidPhone": "No valid phone number on contact",
+      "nothingToRetry": "This broadcast has no failed recipients to retry",
+      "nothingToSend": "This broadcast has no recipients left to send",
+      "notConfigured": "WhatsApp not configured. Please set up your WhatsApp integration first.",
+      "templateMalformed": "Template row is malformed locally — run \"Sync from Meta\" in Settings to repair it before resuming."
+    },
+    "wabaPairing": {
+      "noNumbers": "Phone Number ID {phoneNumberId} does not belong to WhatsApp Business Account {wabaId}. Meta lists no phone numbers under that WABA. Check both values in Meta → WhatsApp → API Setup: the WABA ID shown there must be the one that lists this phone number.",
+      "mismatch": "Phone Number ID {phoneNumberId} does not belong to WhatsApp Business Account {wabaId}. Meta lists these numbers under it: {numbers}. Check both values in Meta → WhatsApp → API Setup: the WABA ID shown there must be the one that lists this phone number.",
+      "mismatchMore": "Phone Number ID {phoneNumberId} does not belong to WhatsApp Business Account {wabaId}. Meta lists these numbers under it: {numbers} and {count} more. Check both values in Meta → WhatsApp → API Setup: the WABA ID shown there must be the one that lists this phone number."
+    },
+    "meta": {
+      "steps": {
+        "verify_number": "reading the phone number",
+        "waba_phone_numbers": "listing the phone numbers under the WhatsApp Business Account",
+        "register": "registering the phone number",
+        "subscribe_waba": "subscribing the WhatsApp Business Account to the app",
+        "subscribed_apps": "reading the WhatsApp Business Account subscriptions"
+      },
+      "phoneNumberId": "Phone Number ID",
+      "wabaId": "WhatsApp Business Account ID",
+      "withId": "{noun} {id}",
+      "withoutId": "the {noun}",
+      "unreachable": "Could not reach the Meta Graph API while {step}: {message}. Check that this server has outbound internet access to graph.facebook.com and try again.",
+      "tokenExpired": "The access token has expired.",
+      "tokenInvalidated": "The access token has been invalidated (password change, revoked session, or token reset).",
+      "tokenInvalid": "Meta rejected the access token as invalid.",
+      "tokenHelp": "{reason} Temporary tokens from the API Setup page expire after 24 hours. Generate a permanent token in Meta Business Settings → System Users → Generate token, with the whatsapp_business_management and whatsapp_business_messaging permissions, and paste it into Permanent Access Token.",
+      "notAllowed": "The access token is not allowed to perform this action ({step}). Its System User needs the whatsapp_business_management and whatsapp_business_messaging permissions AND must be assigned to this WhatsApp Business Account (Business Settings → System Users → Add assets → WhatsApp accounts). Then generate a new token.",
+      "accessDenied": "Meta denied access while {step}: the business that owns the token cannot manage {target}. Assign the System User to this WhatsApp Business Account in Business Settings and make sure the token has whatsapp_business_management.",
+      "notFound": "Meta cannot find {target}, or the business that owns the access token does not own it. Copy the {noun} exactly from Meta → WhatsApp → API Setup and check the token was generated inside the same Business portfolio.",
+      "pinRejected": "Meta rejected the two-step verification PIN: {message}. Enter the 6-digit PIN set in WhatsApp Manager → Phone numbers → Two-step verification.",
+      "badParameter": "Meta rejected a parameter while {step}: {message}. Check that the {noun} is copied exactly (digits only, no spaces).",
+      "notRegistered": "This phone number is not registered with the WhatsApp Cloud API yet. Enter the two-step verification PIN below and save again so wacrm can register it (POST /register).",
+      "pinWrong": "The two-step verification PIN is wrong. Use the 6-digit PIN set in WhatsApp Manager → Phone numbers → Two-step verification (or reset it there), then save again.",
+      "pinLocked": "Meta has temporarily locked PIN attempts for this number after too many wrong guesses. Wait a while before saving again with the correct PIN.",
+      "reverify": "Meta requires this phone number to be re-verified. Open WhatsApp Manager → Phone numbers, complete verification (SMS or voice), then save again.",
+      "recentlyDeleted": "This phone number was recently deleted from WhatsApp and cannot be registered yet. Meta blocks re-registration for a period after deletion — try again later.",
+      "accountRestricted": "Meta has restricted or locked this WhatsApp Business Account, so nothing in wacrm can connect it. Open Meta Business Manager → Account quality (or WhatsApp Manager → Overview) to see the restriction and appeal it.",
+      "policyBlocked": "Meta has temporarily blocked this account for a policy violation. Review the notice in Meta Business Manager → Account quality; the block lifts on its own or after an appeal.",
+      "rateLimited": "Meta is rate-limiting this app or WhatsApp Business Account right now. Nothing needs changing — wait a few minutes and try again.",
+      "temporary": "Meta returned a temporary error while {step} (code {code}). Retry in a minute; if it keeps happening, check metastatus.com and quote the trace id to Meta support.",
+      "other": "Meta returned an error while {step}{code}: {message}.{trace}",
+      "codeSuffix": " (code {code})",
+      "traceSuffix": " Trace id {id}."
     }
   },
   "Validation": {
@@ -2896,6 +2977,32 @@
       "bodyTooLong": "El bodyText interactivo supera los {max} caracteres.",
       "headerTooLong": "El headerText interactivo supera los {max} caracteres.",
       "footerTooLong": "El footerText interactivo supera los {max} caracteres."
+    },
+    "interactivePayload": {
+      "payloadRequired": "Interactive message payload is required.",
+      "bodyRequired": "Interactive message body text is required.",
+      "bodyTooLong": "Body text exceeds the {max}-character limit.",
+      "headerTooLong": "Header exceeds the {max}-character limit.",
+      "footerTooLong": "Footer exceeds the {max}-character limit.",
+      "buttonsRequired": "Add at least one reply button.",
+      "tooManyButtons": "A reply-button message allows at most {max} buttons.",
+      "buttonIdRequired": "Every button needs an id.",
+      "duplicateButtonId": "Duplicate button id \"{id}\".",
+      "buttonTitleRequired": "Every button needs a label.",
+      "buttonTitleTooLong": "Button label \"{title}\" exceeds the {max}-character limit.",
+      "listButtonRequired": "The list needs a button label.",
+      "listButtonTooLong": "List button label exceeds the {max}-character limit.",
+      "sectionsRequired": "Add at least one list section.",
+      "tooManySections": "A list allows at most {max} sections.",
+      "sectionRowsRequired": "Every list section needs rows.",
+      "rowIdRequired": "Every list row needs an id.",
+      "duplicateRowId": "Duplicate list row id \"{id}\".",
+      "rowTitleRequired": "Every list row needs a title.",
+      "rowTitleTooLong": "List row title \"{title}\" exceeds the {max}-character limit.",
+      "rowDescriptionTooLong": "List row description exceeds the {max}-character limit.",
+      "rowsRequired": "Add at least one list row.",
+      "tooManyRows": "A list allows at most {max} rows in total.",
+      "unknownKind": "Interactive message must be reply buttons or a list."
     }
   },
   "Api": {

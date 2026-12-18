@@ -35,6 +35,7 @@ import {
   type InteractiveMessagePayload,
 } from '@/lib/whatsapp/interactive';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
+import { getT } from '@/lib/i18n/translate';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
   phoneVariants,
@@ -48,7 +49,9 @@ import {
   templateBodyParams,
   templateContentText,
   templateHeaderMediaUrl,
-} from '@/lib/whatsapp/template-body';
+} from '@/lib/whatsapp/template-body';
+
+const t = getT('LibErrors.sendMessage');
 
 export const MEDIA_KINDS = ['image', 'video', 'document', 'audio'] as const;
 export const VALID_MESSAGE_TYPES = [
@@ -180,7 +183,7 @@ export function validateSendMessageParams(params: {
   ) {
     throw new SendMessageError(
       'bad_request',
-      'Caption exceeds the 1024-character limit',
+      t('captionTooLong'),
       400
     );
   }
@@ -233,7 +236,7 @@ export async function sendMessageToConversation(
     .single();
 
   if (convError || !conversation) {
-    throw new SendMessageError('not_found', 'Conversation not found', 404);
+    throw new SendMessageError('not_found', t('conversationNotFound'), 404);
   }
 
   const contact = conversation.contact;
@@ -249,8 +252,8 @@ export async function sendMessageToConversation(
     throw new SendMessageError(
       'bad_request',
       contact?.phone
-        ? 'Invalid phone number format'
-        : 'Contact has no phone number or WhatsApp user ID',
+        ? t('invalidPhone')
+        : t('noAddress'),
       400
     );
   }
@@ -268,7 +271,7 @@ export async function sendMessageToConversation(
   if (configError || !config) {
     throw new SendMessageError(
       'whatsapp_not_configured',
-      'WhatsApp not configured. Please set up your WhatsApp integration first.',
+      t('notConfigured'),
       400
     );
   }
@@ -335,7 +338,7 @@ export async function sendMessageToConversation(
     if (resolved.malformed) {
       throw new SendMessageError(
         'template_malformed',
-        'Template row is malformed locally — run "Sync from Meta" in Settings to repair it.',
+        t('templateMalformed'),
         500
       );
     }
@@ -445,7 +448,7 @@ export async function sendMessageToConversation(
     const message =
       err instanceof Error ? err.message : 'Unknown Meta API error';
     console.error('[send-message] Meta send failed for all variants:', message);
-    throw new SendMessageError('meta_error', `Meta API error: ${message}`, 502);
+    throw new SendMessageError('meta_error', t('metaError', { message }), 502);
   }
 
   if (hasValidPhone && workingPhone !== sanitizedPhone) {
@@ -506,7 +509,7 @@ export async function sendMessageToConversation(
     console.error('[send-message] error inserting sent message:', msgError);
     throw new SendMessageError(
       'db_error',
-      `Message sent to Meta but failed to save to DB: ${msgError.message}`,
+      t('savedFailed', { message: msgError.message }),
       500
     );
   }

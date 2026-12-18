@@ -6,6 +6,9 @@
  */
 
 import type { SubscribedApp, WabaPhoneNumber } from './meta-api'
+import { getT } from '@/lib/i18n/translate'
+
+const t = getT('LibErrors.wabaPairing')
 
 /**
  * Meta object ids (Phone Number ID, WABA ID, App ID) are decimal digit
@@ -34,20 +37,16 @@ export function describeWabaPhoneMismatch(
   phoneNumberId: string,
   wabaId: string,
 ): string {
-  const head =
-    `Phone Number ID ${phoneNumberId} does not belong to WhatsApp Business Account ${wabaId}.`
-  const tail =
-    ' Check both values in Meta → WhatsApp → API Setup: the WABA ID shown there must be the one ' +
-    'that lists this phone number.'
   if (numbers.length === 0) {
-    return `${head} Meta lists no phone numbers under that WABA.${tail}`
+    return t('noNumbers', { phoneNumberId, wabaId })
   }
   const listed = numbers
     .slice(0, 5)
     .map((n) => (n.display_phone_number ? `${n.display_phone_number} (${n.id})` : n.id))
     .join(', ')
-  const more = numbers.length > 5 ? ` and ${numbers.length - 5} more` : ''
-  return `${head} Meta lists these numbers under it: ${listed}${more}.${tail}`
+  return numbers.length > 5
+    ? t('mismatchMore', { phoneNumberId, wabaId, numbers: listed, count: String(numbers.length - 5) })
+    : t('mismatch', { phoneNumberId, wabaId, numbers: listed })
 }
 
 export interface AppSubscriptionState {
