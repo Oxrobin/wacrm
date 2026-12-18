@@ -9,6 +9,7 @@ import { loadEmbeddingsKey } from '@/lib/ai/config'
 import { ingestDocument, type IngestResult } from '@/lib/ai/knowledge'
 import { AiError } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -18,6 +19,9 @@ const t = getT('Api')
  * List the account's knowledge-base documents (any member).
  */
 export async function GET() {
+  const locked = planLock('knowledge')
+  if (locked) return locked
+
   try {
     const { supabase, accountId } = await getCurrentAccount()
     const { data, error } = await supabase
@@ -45,6 +49,9 @@ export async function GET() {
  * fails the document is still saved so the admin can retry via reindex.
  */
 export async function POST(request: Request) {
+  const locked = planLock('knowledge')
+  if (locked) return locked
+
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
     const limit = checkRateLimit(`ai-kb:${userId}`, RATE_LIMITS.adminAction)

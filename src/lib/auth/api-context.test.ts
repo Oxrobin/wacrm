@@ -150,3 +150,18 @@ describe("requireApiKey", () => {
     );
   });
 });
+
+describe("requireApiKey — plan", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["basic", false],
+    ["pro", true],
+  ])("broadcasts on %s: allowed = %s", async (plan, allowed) => {
+    vi.stubEnv("NEXT_PUBLIC_PLAN", plan);
+    findActiveKeyByHash.mockResolvedValue(row({ scopes: ["broadcasts:send"] }));
+    const call = requireApiKey(reqWith(`Bearer ${KEY}`), "broadcasts:send");
+    if (allowed) await expect(call).resolves.toMatchObject({ accountId: "acct-1" });
+    else await expectApiError(call, "plan_required", 403);
+  });
+});

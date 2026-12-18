@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiConfig } from './types'
 import { chunkText } from './chunk'
 import { embedTexts, toVectorLiteral } from './embeddings'
+import { hasFeature } from '@/lib/plan'
 
 // ============================================================
 // Knowledge base: ingest (chunk + optionally embed) and hybrid
@@ -94,6 +95,7 @@ export async function retrieveKnowledge(
   queryText: string,
   k = 5,
 ): Promise<string[]> {
+  if (!hasFeature('knowledge')) return []
   const query = queryText.trim()
   if (!query || k <= 0) return []
 

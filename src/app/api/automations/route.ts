@@ -9,10 +9,14 @@ import {
   validateTriggerForActivation,
 } from '@/lib/automations/validate'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
 export async function GET() {
+  const locked = planLock('automations')
+  if (locked) return locked
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -28,6 +32,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const locked = planLock('automations')
+  if (locked) return locked
+
   // Creating an automation is a write — the RLS automations_insert policy
   // requires `agent`, but this route inserts via the service-role client
   // which bypasses RLS, so the role must be enforced here.

@@ -15,6 +15,7 @@ import {
   hasTranslatableText,
   normalizeLang,
 } from '@/lib/translation/languages'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -32,6 +33,9 @@ const DETECT_SAMPLE = 5
  * text is already in the target language. Nothing is sent or stored.
  */
 export async function POST(request: Request) {
+  const locked = planLock('translation')
+  if (locked) return locked
+
   try {
     const { supabase, accountId, userId } = await requireRole('agent')
 

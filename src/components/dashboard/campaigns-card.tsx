@@ -18,6 +18,8 @@ import { ratio, type DashboardOverview } from '@/lib/dashboard/overview'
 import { cn } from '@/lib/utils'
 import { Skeleton } from './skeleton'
 import { useFormatDuration } from './use-format-duration'
+import { hasFeature } from '@/lib/plan'
+import { UpgradeNotice } from '@/components/plan/upgrade-notice'
 
 type Tone = 'good' | 'warning' | 'critical' | 'muted'
 
@@ -64,18 +66,20 @@ export function CampaignsCard({ data }: { data: DashboardOverview | null }) {
       <CardHeader>
         <CardTitle>{t('title')}</CardTitle>
         <CardDescription>{t('description')}</CardDescription>
-        <CardAction>
+        {hasFeature('broadcasts') && <CardAction>
           <Link href="/broadcasts" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
             {t('link')}
           </Link>
-        </CardAction>
+        </CardAction>}
       </CardHeader>
       <CardContent>
         {!data || !c ? (
           <Skeleton className="h-44 w-full" />
         ) : (
           <>
-            {b ? (
+            {!hasFeature('broadcasts') ? (
+              <UpgradeNotice feature="broadcasts" className="mb-3" />
+            ) : b ? (
               <Link
                 href={`/broadcasts/${b.id}`}
                 className="block rounded-lg pb-3 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -107,17 +111,17 @@ export function CampaignsCard({ data }: { data: DashboardOverview | null }) {
               <p className="pb-3 text-sm text-muted-foreground">{t('noBroadcast')}</p>
             )}
             <ul className="divide-y divide-border border-t border-border">
-              <HealthRow
+              {hasFeature('automations') && <HealthRow
                 label={t('automations', { count: c.automationRuns })}
                 status={c.automationRuns === 0 ? t('noRuns') : t('succeeded', { percent: percent(success) })}
                 tone={c.automationRuns === 0 ? 'muted' : c.automationFailed > 0 ? 'warning' : 'good'}
-              />
-              <HealthRow
+              />}
+              {hasFeature('flows') && <HealthRow
                 label={c.topFailingFlow ? t('flowNamed', { name: c.topFailingFlow.name }) : t('flows')}
                 status={c.flowFailed > 0 ? t('flowFailed', { count: c.flowFailed }) : t('flowsOk')}
                 tone={c.flowFailed > 0 ? 'warning' : 'good'}
-              />
-              <HealthRow
+              />}
+              {hasFeature('autoReply') && <HealthRow
                 label={t('aiReplies', { count: data.replies.ai.replies })}
                 status={
                   data.replies.ai.medianMinutes == null
@@ -125,7 +129,7 @@ export function CampaignsCard({ data }: { data: DashboardOverview | null }) {
                     : t('aiMedian', { time: formatDuration(data.replies.ai.medianMinutes) })
                 }
                 tone={data.replies.ai.replies > 0 ? 'good' : 'muted'}
-              />
+              />}
               <HealthRow
                 label={t('templates', { count: c.templatesApproved })}
                 status={c.templatesRejected > 0 ? t('templatesRejected', { count: c.templatesRejected }) : t('templatesOk')}

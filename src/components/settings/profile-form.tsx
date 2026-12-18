@@ -21,6 +21,8 @@ import { useTranslations } from 'next-intl';
 import { SettingsPanelHead } from './settings-panel-head';
 import { BrowserNotificationsCard } from './browser-notifications-card';
 import { TranslationSettingsCard } from './translation-settings-card';
+import { hasFeature } from '@/lib/plan';
+import { UpgradeNotice } from '@/components/plan/upgrade-notice';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MIME = new Set([
@@ -355,7 +357,11 @@ export function ProfileForm() {
         </div>
       </form>
 
-      <TranslationSettingsCard className="mt-6" />
+      {hasFeature('translation') ? (
+        <TranslationSettingsCard className="mt-6" />
+      ) : (
+        <UpgradeNotice feature="translation" className="mt-6" />
+      )}
 
       {/* Device-scoped, so it lives outside the profile form and its
           Save button — flipping the switch applies immediately. */}

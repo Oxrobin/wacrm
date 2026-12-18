@@ -22,13 +22,14 @@ import {
 import { Skeleton } from './skeleton'
 import { useFormatDuration } from './use-format-duration'
 import { WhatsAppHealthChip } from './whatsapp-health-chip'
+import { hasFeature, type PlanFeature } from '@/lib/plan'
 
-const NEW_ITEMS = [
+const NEW_ITEMS: { key: string; href: string; icon: typeof Zap; feature?: PlanFeature }[] = [
   { key: 'newContact', href: '/contacts', icon: UserPlus },
   { key: 'newDeal', href: '/pipelines', icon: Briefcase },
-  { key: 'newBroadcast', href: '/broadcasts/new', icon: Radio },
-  { key: 'newAutomation', href: '/automations/new', icon: Zap },
-] as const
+  { key: 'newBroadcast', href: '/broadcasts/new', icon: Radio, feature: 'broadcasts' },
+  { key: 'newAutomation', href: '/automations/new', icon: Zap, feature: 'automations' },
+]
 
 function partOfDay(date: Date): 'morning' | 'afternoon' | 'evening' {
   const h = date.getHours()
@@ -104,7 +105,7 @@ export function OverviewHeader({
             <ChevronDown className="opacity-70" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            {NEW_ITEMS.map(({ key, href, icon: Icon }) => (
+            {NEW_ITEMS.filter((i) => !i.feature || hasFeature(i.feature)).map(({ key, href, icon: Icon }) => (
               <DropdownMenuItem key={key} onClick={() => router.push(href)}>
                 <Icon aria-hidden />
                 {t(key)}

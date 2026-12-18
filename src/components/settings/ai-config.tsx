@@ -39,6 +39,8 @@ import type { AccountMember } from '@/types';
 import { fetchAccountMembers, memberLabel } from '@/lib/account/members';
 import { useTranslations } from 'next-intl';
 import { invalidateAiAccountStatus } from '@/lib/ai/account-status-cache';
+import { hasFeature } from '@/lib/plan';
+import { UpgradeNotice } from '@/components/plan/upgrade-notice';
 
 const MASKED_KEY = '••••••••••••••••';
 
@@ -165,13 +167,15 @@ export function AiConfig() {
     embeddings_api_key: embeddingsKeyPayload(),
     system_prompt: systemPrompt.trim() || null,
     is_active: isActive,
-    auto_reply_enabled: autoReplyEnabled,
-    auto_reply_max_per_conversation: maxPerConversation,
-    handoff_agent_id: handoffAgentId || null,
-    handoff_message: handoffMessage.trim() || null,
-    auto_reply_mode: schedule.autoReplyMode,
-    office_time_zone: schedule.officeTimeZone,
-    office_hours: schedule.officeHours,
+    ...(hasFeature('autoReply') && {
+      auto_reply_enabled: autoReplyEnabled,
+      auto_reply_max_per_conversation: maxPerConversation,
+      handoff_agent_id: handoffAgentId || null,
+      handoff_message: handoffMessage.trim() || null,
+      auto_reply_mode: schedule.autoReplyMode,
+      office_time_zone: schedule.officeTimeZone,
+      office_hours: schedule.officeHours,
+    }),
   });
 
   const handleTest = async () => {
@@ -468,6 +472,10 @@ export function AiConfig() {
               />
             </div>
 
+            {!hasFeature('autoReply') ? (
+              <UpgradeNotice feature="autoReply" />
+            ) : (
+            <>
             <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
               <div>
                 <p className="text-sm font-medium text-foreground">
@@ -558,6 +566,8 @@ export function AiConfig() {
                 </SelectContent>
               </Select>
             </div>
+            </>
+            )}
           </CardContent>
         </Card>
 

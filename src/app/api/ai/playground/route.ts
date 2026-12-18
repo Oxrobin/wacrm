@@ -9,6 +9,8 @@ import { latestUserMessage } from '@/lib/ai/query'
 import { composeHandoffMessage } from '@/lib/ai/handoff-message'
 import { AiError, type ChatMessage } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
+import { hasFeature } from '@/lib/plan'
 
 const t = getT('Api')
 
@@ -26,6 +28,9 @@ const MAX_TURNS = 20
  * going live. Stateless: the client sends the running transcript each turn.
  */
 export async function POST(request: Request) {
+  const locked = planLock('aiAssistant')
+  if (locked) return locked
+
   try {
     const { supabase, accountId, userId } = await requireRole('agent')
 
@@ -82,7 +87,7 @@ export async function POST(request: Request) {
 
     // Same cap as the live bot: reply N+1 is the handoff message.
     const replies = transcript.filter((m) => m.role === 'assistant').length
-    if (replies >= config.autoReplyMaxPerConversation) return await handOff()
+    if (hasFeature('autoReply') && replies >= config.autoReplyMaxPerConversation) return await handOff()
 
     const knowledge = await retrieveKnowledge(
       supabase,

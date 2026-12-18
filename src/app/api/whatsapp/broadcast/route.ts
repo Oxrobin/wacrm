@@ -16,6 +16,7 @@ import {
   RATE_LIMITS,
 } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -62,6 +63,9 @@ interface NewRecipient {
 }
 
 export async function POST(request: Request) {
+  const locked = planLock('broadcasts')
+  if (locked) return locked
+
   try {
     // Requires the 'agent' role — `canSendMessages` in lib/auth/roles is
     // explicit that running broadcasts is a write operation and that

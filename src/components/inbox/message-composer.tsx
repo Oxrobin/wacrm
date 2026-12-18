@@ -18,6 +18,7 @@ import {
   Square,
   X,
   Loader2,
+  Lock,
   Sparkles,
   Plus,
   MessageSquareDashed,
@@ -58,6 +59,7 @@ import {
 import { validateInteractivePayload } from "@/lib/whatsapp/interactive";
 import type { InteractiveMessagePayload, QuickReply } from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
+import { hasFeature } from "@/lib/plan";
 
 /** Media content types an agent can send from the composer. */
 export type ComposerMediaKind = "image" | "video" | "document" | "audio";
@@ -179,6 +181,7 @@ export function MessageComposer({
   translation,
 }: MessageComposerProps) {
   const t = useTranslations("Inbox.composer");
+  const tPlan = useTranslations("Plan");
   const tGate = useTranslations("GatedButton");
   const locale = useLocale();
 
@@ -915,7 +918,7 @@ export function MessageComposer({
             <LayoutTemplate className="h-4 w-4" />
           </GatedButton>
 
-          <GatedButton
+          {hasFeature("aiDrafts") && <GatedButton
             variant="ghost"
             size="sm"
             canAct={!readOnly}
@@ -930,7 +933,7 @@ export function MessageComposer({
             ) : (
               <Sparkles className="h-4 w-4" />
             )}
-          </GatedButton>
+          </GatedButton>}
           </div>
 
           <textarea
@@ -957,16 +960,19 @@ export function MessageComposer({
             )}
           />
 
-          <GatedButton
-            size="sm"
-            canAct={!readOnly}
-            gateReason={tGate("reasons.sendMessages")}
-            disabled={!text.trim() || sessionExpired || sending || !!preview}
-            onClick={handleSend}
-            className="order-1 h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40 @lg:order-3"
-          >
-            <Send className="h-4 w-4" />
-          </GatedButton>
+          {/* GatedButton renders a wrapper, so the order goes on our own. */}
+          <div className="order-1 flex shrink-0 @lg:order-3">
+            <GatedButton
+              size="sm"
+              canAct={!readOnly}
+              gateReason={tGate("reasons.sendMessages")}
+              disabled={!text.trim() || sessionExpired || sending || !!preview}
+              onClick={handleSend}
+              className="h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40"
+            >
+              <Send className="h-4 w-4" />
+            </GatedButton>
+          </div>
         </div>
       )}
 
@@ -975,7 +981,15 @@ export function MessageComposer({
           under the textarea left edge. */}
       {!draft && !recording && (
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pl-1 @lg:pl-[5.5rem]">
-          <p className="text-[10px] text-muted-foreground">{t("draftHint")}</p>
+          {hasFeature("aiDrafts") && (
+            <p className="text-[10px] text-muted-foreground">{t("draftHint")}</p>
+          )}
+          {!hasFeature("aiDrafts") && (
+            <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <Lock className="size-3 shrink-0" aria-hidden />
+              {tPlan("composerNote")}
+            </p>
+          )}
           {translation && !inputsDisabled && (
             <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[11px] whitespace-nowrap text-muted-foreground">
               <Switch

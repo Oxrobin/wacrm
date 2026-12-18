@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
   stored: null as Record<string, unknown> | null,
@@ -133,5 +133,25 @@ describe('POST /api/ai/config stored key reuse', () => {
       { provider: 'openai_compatible', apiKey: 'new-key', baseUrl: 'https://1.1.1.1/v1' },
     ])
     expect(h.updates[0]).toMatchObject({ base_url: 'https://1.1.1.1/v1', api_key: 'enc:new-key' })
+  })
+})
+
+describe('POST /api/ai/config on a plan without auto-reply', () => {
+  const base = { provider: 'openai_compatible', model: 'm', base_url: 'https://8.8.8.8/v1' }
+  beforeEach(() => vi.stubEnv('NEXT_PUBLIC_PLAN', 'pro'))
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('refuses to switch auto-reply on', async () => {
+    const res = await post({ ...base, auto_reply_enabled: true })
+    expect(res.status).toBe(403)
+    expect(h.updates).toHaveLength(0)
+  })
+
+  it('leaves the stored auto-reply settings alone', async () => {
+    const res = await post({ ...base, is_active: true, auto_reply_mode: 'always', handoff_message: 'x' })
+    expect(res.status).toBe(200)
+    expect(Object.keys(h.updates[0])).toEqual([
+      'provider', 'model', 'base_url', 'system_prompt', 'is_active',
+    ])
   })
 })

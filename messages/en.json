@@ -3214,5 +3214,25 @@
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
     }
+  },
+  "Plan": {
+    "title": "Upgrade your plan",
+    "locked": "{feature} is not included in your current plan. Upgrade your plan to use it.",
+    "menuNote": "Upgrade your plan for: {features}",
+    "separator": ", ",
+    "composerNote": "Upgrade your plan for chat translation and AI drafts",
+    "teamFull": "Your plan allows up to {limit} team members, including pending invitations. Upgrade your plan to add more.",
+    "teamSeats": "{used} of {limit} team seats used, including pending invitations",
+    "teamFullJoin": "This team is full. Ask its admin to upgrade the plan.",
+    "features": {
+      "aiAssistant": "AI Assistant",
+      "translation": "Chat translation",
+      "aiDrafts": "AI drafts",
+      "knowledge": "Knowledge base",
+      "broadcasts": "Broadcasts",
+      "autoReply": "AI auto-reply with office hours",
+      "automations": "Automations",
+      "flows": "Flows"
+    }
   }
 }

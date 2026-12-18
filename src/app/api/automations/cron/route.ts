@@ -8,6 +8,7 @@ import {
   resumePendingExecution,
 } from '@/lib/automations/engine'
 import type { AutomationContext } from '@/lib/automations/engine'
+import { hasFeature } from '@/lib/plan'
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -34,6 +35,9 @@ export async function GET(request: Request) {
   ) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+
+  // Not an error: the scheduler may be shared between plans.
+  if (!hasFeature('automations')) return NextResponse.json({ processed: 0 })
 
   // Close out wait_for_reply runs whose 24h reply window lapsed. The
   // webhook already refuses to resume them; this just settles their

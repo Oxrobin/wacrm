@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { listFlowTemplates } from '@/lib/flows/templates'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -16,6 +17,9 @@ const t = getT('Api')
  * Available to any signed-in user. Flows is in soft-GA.
  */
 export async function GET() {
+  const locked = planLock('flows')
+  if (locked) return locked
+
   const supabase = await createClient()
   const {
     data: { user },

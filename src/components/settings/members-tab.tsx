@@ -77,6 +77,7 @@ import { InviteMemberDialog } from './invite-member-dialog';
 import { LeaveAccountCard } from './leave-account-card';
 import { SettingsPanelHead } from './settings-panel-head';
 import { ROLE_META } from './role-meta';
+import { teamLimit } from '@/lib/plan';
 
 interface Member {
   user_id: string;
@@ -129,6 +130,7 @@ function fmtExpiresIn(iso: string, t: (key: string, values?: Record<string, stri
 export function MembersTab() {
   const t = useTranslations('Settings.members');
   const tRoles = useTranslations('Settings.roles');
+  const tPlan = useTranslations('Plan');
   const { user, canManageMembers } = useAuth();
   const { getPresence, getRow, now } = usePresence();
 
@@ -274,6 +276,11 @@ export function MembersTab() {
     }
   }
 
+  // Pending invitations hold a seat, as on the server.
+  const limit = teamLimit();
+  const seatsUsed = members.length + invitations.length;
+  const teamFull = limit !== null && seatsUsed >= limit;
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -289,13 +296,20 @@ export function MembersTab() {
         description={t('description')}
         action={
           <RequireRole min="admin">
-            <Button onClick={() => setInviteOpen(true)}>
+            <Button onClick={() => setInviteOpen(true)} disabled={teamFull}>
               <Plus className="size-4" />
               {t('inviteMember')}
             </Button>
           </RequireRole>
         }
       />
+
+      {limit !== null && (
+        <p className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          <UsersRound className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {teamFull ? tPlan('teamFull', { limit }) : tPlan('teamSeats', { used: seatsUsed, limit })}
+        </p>
+      )}
 
       {/* Live presence summary across the roster. Updates without a
           full refresh as heartbeats and the local re-derive tick land. */}

@@ -27,6 +27,7 @@ import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
 import { isBlockedDestinationError, pinnedFetch } from '@/lib/webhooks/pinned-fetch'
 import { getT } from '@/lib/i18n/translate'
 import { isWithinTimeWindow } from './time-of-day'
+import { hasFeature } from '@/lib/plan'
 
 /** Step errors land in automation_logs and are shown on the logs page. */
 const tErr = getT('LibErrors.engine')
@@ -71,6 +72,7 @@ export interface DispatchInput {
  * recorded into automation_logs with status='failed'.
  */
 export async function runAutomationsForTrigger(input: DispatchInput): Promise<void> {
+  if (!hasFeature('automations')) return
   try {
     const db = supabaseAdmin()
 
@@ -235,6 +237,7 @@ export interface AwaitingReplyInput {
  * Must never throw — it runs inside the webhook's `after()` block.
  */
 export async function resumeAwaitingReply(input: AwaitingReplyInput): Promise<boolean> {
+  if (!hasFeature('automations')) return false
   let claimedId: string | null = null
   try {
     const db = supabaseAdmin()

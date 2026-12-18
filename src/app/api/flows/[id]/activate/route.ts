@@ -4,6 +4,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { validateFlowForActivation } from '@/lib/flows/validate'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -25,6 +26,9 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const locked = planLock('flows')
+  if (locked) return locked
+
   const { id } = await context.params
 
   // Changing status (activate / draft / archive) is a write — the RLS

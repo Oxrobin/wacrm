@@ -5,6 +5,7 @@ import { loadEmbeddingsKey } from '@/lib/ai/config'
 import { ingestDocument } from '@/lib/ai/knowledge'
 import { AiError } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -17,6 +18,9 @@ const t = getT('Api')
  * turns on. Also recovers documents whose indexing failed earlier.
  */
 export async function POST() {
+  const locked = planLock('knowledge')
+  if (locked) return locked
+
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
     const limit = checkRateLimit(`ai-kb-reindex:${userId}`, RATE_LIMITS.adminAction)

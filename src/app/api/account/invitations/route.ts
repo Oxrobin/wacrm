@@ -33,8 +33,11 @@ import {
   RATE_LIMITS,
 } from "@/lib/rate-limit";
 import { getT } from "@/lib/i18n/translate";
+import { isTeamFull } from "@/lib/account/team-limit";
+import { teamLimit } from "@/lib/plan";
 
 const t = getT("Api");
+const tPlan = getT("Plan");
 
 // Resolve the base URL we publish invite links under.
 //
@@ -215,6 +218,13 @@ export async function POST(request: Request) {
         );
       }
       label = trimmed === "" ? null : trimmed;
+    }
+
+    if (await isTeamFull(ctx.supabase, ctx.accountId, { countPending: true })) {
+      return NextResponse.json(
+        { error: tPlan('teamFull', { limit: teamLimit() ?? 0 }), code: 'plan_required' },
+        { status: 403 },
+      );
     }
 
     const { token, hash } = generateInviteToken();

@@ -9,6 +9,7 @@ import {
   type DashboardOverview,
 } from '@/lib/dashboard/overview'
 import { createClient } from '@/lib/supabase/client'
+import { hasFeature } from '@/lib/plan'
 
 /** Reloads whenever the overview does. Shows nothing when there's nothing to say. */
 export function AiOutsideHoursHint({ data }: { data: DashboardOverview }) {
@@ -16,6 +17,7 @@ export function AiOutsideHoursHint({ data }: { data: DashboardOverview }) {
   const [count, setCount] = useState(0)
 
   useEffect(() => {
+    if (!hasFeature('autoReply')) return
     let alive = true
     void loadAiChatsOutsideHours(createClient(), data.days, browserTimeZone()).then((n) => {
       if (alive) setCount(n)

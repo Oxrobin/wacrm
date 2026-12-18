@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -28,6 +29,9 @@ type Params = { params: Promise<{ conversationId: string }> }
  * the caller's account simply isn't found (404).
  */
 export async function POST(request: Request, { params }: Params) {
+  const locked = planLock('autoReply')
+  if (locked) return locked
+
   try {
     const { supabase, accountId, userId } = await requireRole('agent')
 

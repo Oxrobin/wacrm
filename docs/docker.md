@@ -58,8 +58,9 @@ is included.
   build time**. They are passed as Docker build args by
   `docker-compose.yml`. If you change any of them, rebuild:
   `docker compose --env-file .env.local up --build -d`. This includes
-  `NEXT_PUBLIC_APP_LOCALE` (`en | ko | pt | es`), so the UI language is
-  fixed per image.
+  `NEXT_PUBLIC_APP_LOCALE` (`en | ko | pt | es`) and `NEXT_PUBLIC_PLAN`
+  (`basic | pro | premium`), so the UI language and the plan are fixed
+  per image.
 - Everything else (`SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`,
   `META_APP_SECRET`, …) is read at **runtime** from `.env.local` via
   `env_file` and is never baked into the image — safe to change with

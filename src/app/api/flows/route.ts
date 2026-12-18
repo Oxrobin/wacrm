@@ -4,6 +4,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getFlowTemplate } from '@/lib/flows/templates'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -32,6 +33,9 @@ async function requireUser(): Promise<
 }
 
 export async function GET() {
+  const locked = planLock('flows')
+  if (locked) return locked
+
   const guard = await requireUser()
   if (!guard.ok) {
     return NextResponse.json(guard.body, { status: guard.status })
@@ -49,6 +53,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const locked = planLock('flows')
+  if (locked) return locked
+
   // Creating a flow is a write — the RLS flows_insert policy requires
   // `agent`, but this route inserts via the service-role client which
   // bypasses RLS, so the role must be enforced here.

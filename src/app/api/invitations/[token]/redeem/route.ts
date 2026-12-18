@@ -29,8 +29,12 @@ import {
 } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/translate";
+import { supabaseAdmin } from "@/lib/flows/admin-client";
+import { isTeamFull } from "@/lib/account/team-limit";
+import { teamLimit } from "@/lib/plan";
 
 const t = getT("Api");
+const tPlan = getT("Plan");
 
 function rpcErrorToResponse(err: PostgrestError): NextResponse {
   if (err.code === "42501") {
@@ -77,8 +81,36 @@ export async function POST(
     return NextResponse.json({ error: t('common.unauthorized') }, { status: 401 });
   }
 
+  const tokenHash = hashInviteToken(token);
+
+  // The caller isn't a member yet, so RLS hides the team from them.
+  if (teamLimit() !== null) {
+    try {
+      const admin = supabaseAdmin();
+      const { data: invite, error: inviteError } = await admin
+        .from("account_invitations")
+        .select("account_id")
+        .eq("token_hash", tokenHash)
+        .maybeSingle();
+      if (inviteError) throw inviteError;
+      // An unknown token falls through to the RPC's own error.
+      if (invite && (await isTeamFull(admin, invite.account_id, { countPending: false }))) {
+        return NextResponse.json(
+          { error: tPlan("teamFullJoin"), code: "plan_required" },
+          { status: 403 },
+        );
+      }
+    } catch (err) {
+      console.error("[redeem] team limit check failed:", err);
+      return NextResponse.json(
+        { error: t('invitations.redeemFailed') },
+        { status: 500 },
+      );
+    }
+  }
+
   const { data: accountId, error } = await supabase.rpc("redeem_invitation", {
-    p_token_hash: hashInviteToken(token),
+    p_token_hash: tokenHash,
   });
 
   if (error) return rpcErrorToResponse(error);

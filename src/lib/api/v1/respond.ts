@@ -20,6 +20,7 @@ import type { RateLimitResult } from '@/lib/rate-limit';
 export type ApiErrorCode =
   | 'unauthorized' // missing / malformed / unknown / revoked / expired key
   | 'forbidden' // valid key, but missing the required scope
+  | 'plan_required' // the account's plan does not include this
   | 'rate_limited' // per-key budget exhausted
   | 'bad_request' // malformed input
   | 'not_found'

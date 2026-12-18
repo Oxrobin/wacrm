@@ -11,6 +11,7 @@ import { logAiUsage } from '@/lib/ai/usage'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { AiError } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -24,6 +25,9 @@ const t = getT('Api')
  * sends or stores anything, just hands text back to the composer.
  */
 export async function POST(request: Request) {
+  const locked = planLock('aiDrafts')
+  if (locked) return locked
+
   try {
     const { supabase, accountId, userId } = await requireRole('agent')
 

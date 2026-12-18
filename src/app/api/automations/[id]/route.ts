@@ -11,6 +11,7 @@ import {
   validateTriggerForActivation,
 } from '@/lib/automations/validate'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -35,6 +36,9 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const locked = planLock('automations')
+  if (locked) return locked
+
   const { id } = await params
 
   // Reading is open to any member (`automations_select` has no role
@@ -66,6 +70,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const locked = planLock('automations')
+  if (locked) return locked
+
   const { id } = await params
 
   // Editing an automation is a write — the RLS automations_update policy
@@ -155,6 +162,9 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const locked = planLock('automations')
+  if (locked) return locked
+
   const { id } = await params
 
   // Deleting an automation is a write — enforce `agent` (the service-role

@@ -38,6 +38,7 @@ import {
   RATE_LIMITS,
 } from '@/lib/rate-limit';
 import { getT } from '@/lib/i18n/translate';
+import { planLock } from '@/lib/plan-guard';
 
 const t = getT('Api');
 
@@ -48,6 +49,9 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const locked = planLock('broadcasts')
+  if (locked) return locked
+
   let claimedId: string | null = null;
 
   try {

@@ -12,6 +12,7 @@ import {
   normalizeLang,
 } from '@/lib/translation/languages'
 import type { Message } from '@/types'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -33,6 +34,9 @@ interface TranslationRow {
  * `translated_text` means it is already in the target language.
  */
 export async function POST(request: Request) {
+  const locked = planLock('translation')
+  if (locked) return locked
+
   try {
     const { supabase, accountId, userId } = await requireRole('agent')
 

@@ -12,6 +12,15 @@ import {
 import { KpiTile, KpiTileSkeleton, TargetBar } from './kpi-tile'
 import { Sparkline } from './sparkline'
 import { useFormatDuration } from './use-format-duration'
+import { hasFeature } from '@/lib/plan'
+import { cn } from '@/lib/utils'
+
+// Only broadcasts feed the read rate.
+const SHOW_READ_RATE = hasFeature('broadcasts')
+const GRID = cn(
+  'grid grid-cols-1 gap-3 sm:grid-cols-2',
+  SHOW_READ_RATE ? 'xl:grid-cols-5' : 'xl:grid-cols-4',
+)
 
 export function KpiRow({
   data,
@@ -26,8 +35,8 @@ export function KpiRow({
 
   if (!data) {
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
+      <div className={GRID}>
+        {Array.from({ length: SHOW_READ_RATE ? 5 : 4 }).map((_, i) => (
           <KpiTileSkeleton key={i} />
         ))}
       </div>
@@ -41,7 +50,7 @@ export function KpiRow({
   const percent = (v: number) => format.number(v, { style: 'percent', maximumFractionDigits: 0 })
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div className={GRID}>
       <KpiTile
         title={t('newConversations')}
         info={t('newConversationsInfo')}
@@ -75,7 +84,7 @@ export function KpiRow({
         comparisonLabel={comparisonLabel}
         footer={<Sparkline values={seriesValues(volume.series, 'dealsWon')} />}
       />
-      <KpiTile
+      {SHOW_READ_RATE && <KpiTile
         title={t('readRate')}
         info={t('readRateInfo')}
         value={readRate == null ? t('none') : percent(readRate)}
@@ -91,7 +100,7 @@ export function KpiRow({
               : t('noBroadcasts')}
           </p>
         }
-      />
+      />}
     </div>
   )
 }

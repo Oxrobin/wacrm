@@ -25,6 +25,8 @@ import {
 } from '@/lib/ai/office-hours'
 import { isValidTimeZone } from '@/lib/automations/time-of-day'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
+import { hasFeature } from '@/lib/plan'
 
 const t = getT('Api')
 
@@ -40,6 +42,9 @@ function bad(message: string) {
  * `has_key` flag; the settings form shows a masked placeholder.
  */
 export async function GET() {
+  const locked = planLock('aiAssistant')
+  if (locked) return locked
+
   try {
     const { supabase, accountId } = await getCurrentAccount()
 
@@ -62,6 +67,7 @@ export async function GET() {
     }
 
     if (!data) return NextResponse.json({ configured: false })
+    const autoReply = hasFeature('autoReply')
     // The keys are selected only to derive the has_* flags; neither is
     // returned to the client.
     const { api_key, embeddings_api_key, ...safe } = data
@@ -70,11 +76,10 @@ export async function GET() {
       has_key: !!api_key,
       has_embeddings_key: !!embeddings_api_key,
       ...safe,
-      auto_reply_status: await getAutoReplyStatus(
-        supabase,
-        accountId,
-        scheduleFromRow(data),
-      ),
+      auto_reply_enabled: autoReply && data.auto_reply_enabled,
+      auto_reply_status: autoReply
+        ? await getAutoReplyStatus(supabase, accountId, scheduleFromRow(data))
+        : undefined,
     })
   } catch (err) {
     return toErrorResponse(err)
@@ -91,6 +96,9 @@ export async function GET() {
  * when the user re-enters it).
  */
 export async function POST(request: Request) {
+  const locked = planLock('aiAssistant')
+  if (locked) return locked
+
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
 
@@ -115,7 +123,14 @@ export async function POST(request: Request) {
         ? body.system_prompt.trim()
         : null
     const isActive = body.is_active === true
+    // Without auto-reply in the plan its settings stay as stored, so they
+    // are still there after an upgrade.
+    const autoReply = hasFeature('autoReply')
     const autoReplyEnabled = body.auto_reply_enabled === true
+    if (autoReplyEnabled) {
+      const autoReplyLocked = planLock('autoReply')
+      if (autoReplyLocked) return autoReplyLocked
+    }
 
     let maxPer = Number(body.auto_reply_max_per_conversation)
     if (!Number.isFinite(maxPer)) maxPer = DEFAULT_MAX_AUTO_REPLIES
@@ -282,14 +297,18 @@ export async function POST(request: Request) {
       base_url: baseUrl,
       system_prompt: systemPrompt,
       is_active: isActive,
-      auto_reply_enabled: autoReplyEnabled,
-      auto_reply_max_per_conversation: maxPer,
-      ...schedule,
+    }
+    if (autoReply) {
+      Object.assign(shared, {
+        auto_reply_enabled: autoReplyEnabled,
+        auto_reply_max_per_conversation: maxPer,
+        ...schedule,
+      })
     }
     // Only touch the handoff target when the form actually sent the field,
     // so a partial save (e.g. flipping a toggle) doesn't wipe it.
-    if (handoffProvided) shared.handoff_agent_id = handoffAgentId
-    if (handoffMessageProvided) shared.handoff_message = handoffMessage
+    if (autoReply && handoffProvided) shared.handoff_agent_id = handoffAgentId
+    if (autoReply && handoffMessageProvided) shared.handoff_message = handoffMessage
     if (rawEmbeddingsKey) {
       shared.embeddings_api_key = encrypt(rawEmbeddingsKey)
     } else if (clearEmbeddingsKey) {
@@ -337,6 +356,9 @@ export async function POST(request: Request) {
  * key). Also used to recover from a corrupted encrypted key.
  */
 export async function DELETE() {
+  const locked = planLock('aiAssistant')
+  if (locked) return locked
+
   try {
     const { supabase, accountId } = await requireRole('admin')
     const { error } = await supabase

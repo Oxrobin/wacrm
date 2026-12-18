@@ -42,6 +42,7 @@ import {
 import { APP_FORMAT_LOCALE } from '@/lib/i18n/format-locale';
 import { useTranslations } from 'next-intl';
 import { SettingsPanelHead } from './settings-panel-head';
+import { hasFeature } from '@/lib/plan';
 
 interface ApiKey {
   id: string;
@@ -423,7 +424,9 @@ function CreateKeyDialog({
               <div className="space-y-2">
                 <Label className="text-muted-foreground">{t('scopesLabel')}</Label>
                 <div className="border-border space-y-2 rounded-md border p-3">
-                  {API_SCOPES.map((scope) => (
+                  {API_SCOPES.filter(
+                    (s) => s !== 'broadcasts:send' || hasFeature('broadcasts'),
+                  ).map((scope) => (
                     <label
                       key={scope}
                       className="flex cursor-pointer items-start gap-2.5"

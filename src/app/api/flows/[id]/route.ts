@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { validateFlowForActivation } from '@/lib/flows/validate'
 import { MAX_FLOW_TIMEOUT_HOURS } from '@/lib/flows/types'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -54,6 +55,9 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const locked = planLock('flows')
+  if (locked) return locked
+
   const { id } = await context.params
   const guard = await requireOwnership(id)
   if (!guard.ok) return NextResponse.json(guard.body, { status: guard.status })
@@ -93,6 +97,9 @@ export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const locked = planLock('flows')
+  if (locked) return locked
+
   const { id } = await context.params
 
   // Writes require at least `agent` — the RLS flows_update policy demands
@@ -247,6 +254,9 @@ export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const locked = planLock('flows')
+  if (locked) return locked
+
   const { id } = await context.params
 
   // Writes require at least `agent` — see the PUT handler note. The

@@ -62,6 +62,7 @@ import {
   AUTO_ADVANCING_NODE_TYPES,
   MAX_NODES_PER_ADVANCE,
 } from "./types";
+import { hasFeature } from "@/lib/plan";
 
 // ============================================================
 // Pure helpers — extracted so engine.test.ts can exercise them
@@ -988,6 +989,7 @@ async function closeActiveRun(
 export async function dispatchInboundToFlows(
   input: DispatchInboundInput & { isFirstInboundMessage: boolean },
 ): Promise<DispatchInboundResult> {
+  if (!hasFeature("flows")) return { consumed: false, outcome: "no_match" };
   const db = supabaseAdmin();
   let ownedRunId: string | null = null;
   try {

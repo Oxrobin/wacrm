@@ -3214,5 +3214,25 @@
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
     }
+  },
+  "Plan": {
+    "title": "Faça upgrade do seu plano",
+    "locked": "Seu plano atual não inclui: {feature}. Faça upgrade do plano para usar.",
+    "menuNote": "Faça upgrade do plano para usar: {features}",
+    "separator": ", ",
+    "composerNote": "Faça upgrade do plano para usar tradução e rascunhos de IA",
+    "teamFull": "Seu plano permite até {limit} membros na equipe, incluindo convites pendentes. Faça upgrade do plano para adicionar mais.",
+    "teamSeats": "{used} de {limit} vagas da equipe em uso, incluindo convites pendentes",
+    "teamFullJoin": "Esta equipe está completa. Peça ao administrador para fazer upgrade do plano.",
+    "features": {
+      "aiAssistant": "Assistente de IA",
+      "translation": "Tradução de conversas",
+      "aiDrafts": "Rascunhos de IA",
+      "knowledge": "Base de conhecimento",
+      "broadcasts": "Transmissões",
+      "autoReply": "Resposta automática de IA e horário de atendimento",
+      "automations": "Automações",
+      "flows": "Fluxos"
+    }
   }
 }

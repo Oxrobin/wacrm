@@ -3175,5 +3175,25 @@
       "tooManyRows": "一个列表总共最多可包含 {max} 个选项。",
       "unknownKind": "互动消息必须是回复按钮或列表。"
     }
+  },
+  "Plan": {
+    "title": "请升级套餐",
+    "locked": "当前套餐不包含“{feature}”。升级套餐后即可使用。",
+    "menuNote": "升级套餐即可使用：{features}",
+    "separator": "、",
+    "composerNote": "升级套餐即可使用聊天翻译和 AI 起草回复",
+    "teamFull": "当前套餐最多支持 {limit} 名成员（含待接受的邀请）。请升级套餐以添加更多成员。",
+    "teamSeats": "已使用 {used} / {limit} 个成员名额（含待接受的邀请）",
+    "teamFullJoin": "该团队的成员已满。请联系管理员升级套餐。",
+    "features": {
+      "aiAssistant": "AI 助手",
+      "translation": "聊天翻译",
+      "aiDrafts": "AI 起草回复",
+      "knowledge": "知识库",
+      "broadcasts": "群发消息",
+      "autoReply": "AI 自动回复和办公时间",
+      "automations": "自动化",
+      "flows": "流程"
+    }
   }
 }

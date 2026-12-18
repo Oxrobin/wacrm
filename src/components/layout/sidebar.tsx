@@ -13,6 +13,7 @@ import {
   Crown,
   GitBranch,
   LayoutDashboard,
+  Lock,
   LogOut,
   MessageSquare,
   Radio,
@@ -27,6 +28,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
+import { hasFeature, type PlanFeature } from "@/lib/plan";
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -87,6 +89,8 @@ interface NavItem {
    * Purely informational — doesn't affect routing or access.
    */
   beta?: boolean;
+  /** Hidden when the plan does not include this feature. */
+  feature?: PlanFeature;
 }
 
 const navItems: NavItem[] = [
@@ -95,11 +99,14 @@ const navItems: NavItem[] = [
   { href: "/notifications", labelKey: "notifications", icon: Bell },
   { href: "/contacts", labelKey: "contacts", icon: Users },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
-  { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
-  { href: "/automations", labelKey: "automations", icon: Zap },
-  { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
-  { href: "/agents", labelKey: "aiAgents", icon: Bot },
+  { href: "/broadcasts", labelKey: "broadcasts", icon: Radio, feature: "broadcasts" },
+  { href: "/automations", labelKey: "automations", icon: Zap, feature: "automations" },
+  { href: "/flows", labelKey: "flows", icon: Workflow, beta: true, feature: "flows" },
+  { href: "/agents", labelKey: "aiAgents", icon: Bot, feature: "aiAssistant" },
 ];
+
+const visibleNavItems = navItems.filter((i) => !i.feature || hasFeature(i.feature));
+const lockedNavItems = navItems.filter((i) => i.feature && !hasFeature(i.feature));
 
 const bottomNavItems = [
   { href: "/settings", labelKey: "settings", icon: Settings },
@@ -115,6 +122,7 @@ import { useTranslations } from "next-intl";
 
 export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
+  const tPlan = useTranslations("Plan");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
   const totalUnread = useTotalUnread();
@@ -207,7 +215,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Main navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const isActive =
                 pathname === item.href ||
                 (item.href !== "/dashboard" && pathname.startsWith(item.href));
@@ -266,6 +274,15 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               );
             })}
           </ul>
+
+          {lockedNavItems.length > 0 && (
+            <p className="mt-3 flex items-start gap-2 px-3 text-xs text-muted-foreground">
+              <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
+              {tPlan("menuNote", {
+                features: lockedNavItems.map((i) => t(i.labelKey)).join(tPlan("separator")),
+              })}
+            </p>
+          )}
 
           <div className="my-4 border-t border-border" />
 

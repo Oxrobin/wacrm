@@ -84,6 +84,7 @@ import {
   isTempMessage,
   newTempMessageId,
 } from "@/lib/inbox/optimistic-messages";
+import { hasFeature } from "@/lib/plan";
 
 const MESSAGE_PAGE_SIZE = 200;
 
@@ -377,7 +378,7 @@ export function MessageThread({
       alive = false;
     };
   }, [accountId]);
-  const userLang = translationPrefs?.language ?? null;
+  const userLang = hasFeature("translation") ? (translationPrefs?.language ?? null) : null;
   const autoTranslate = translationPrefs?.autoTranslate ?? false;
   const canTranslate = aiOn && canSend;
   const {

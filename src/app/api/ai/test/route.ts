@@ -9,6 +9,7 @@ import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
 import { DEFAULT_HANDOFF_MESSAGE } from '@/lib/ai/defaults'
 import { DEFAULT_SCHEDULE } from '@/lib/ai/office-hours'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -22,6 +23,9 @@ const t = getT('Api')
  * provider's message on failure.
  */
 export async function POST(request: Request) {
+  const locked = planLock('aiAssistant')
+  if (locked) return locked
+
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
 

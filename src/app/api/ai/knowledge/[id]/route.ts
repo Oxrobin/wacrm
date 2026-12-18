@@ -9,6 +9,7 @@ import { loadEmbeddingsKey } from '@/lib/ai/config'
 import { ingestDocument, type IngestResult } from '@/lib/ai/knowledge'
 import { AiError } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
+import { planLock } from '@/lib/plan-guard'
 
 const t = getT('Api')
 
@@ -18,6 +19,9 @@ type Params = { params: Promise<{ id: string }> }
  * GET /api/ai/knowledge/[id] — full document (any member).
  */
 export async function GET(_request: Request, { params }: Params) {
+  const locked = planLock('knowledge')
+  if (locked) return locked
+
   try {
     const { supabase, accountId } = await getCurrentAccount()
     const { id } = await params
@@ -43,6 +47,9 @@ export async function GET(_request: Request, { params }: Params) {
  * re-index when the content changed.
  */
 export async function PATCH(request: Request, { params }: Params) {
+  const locked = planLock('knowledge')
+  if (locked) return locked
+
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
     const limit = checkRateLimit(`ai-kb:${userId}`, RATE_LIMITS.adminAction)
@@ -129,6 +136,9 @@ export async function PATCH(request: Request, { params }: Params) {
  * DELETE /api/ai/knowledge/[id]  (admin+) — chunks cascade.
  */
 export async function DELETE(_request: Request, { params }: Params) {
+  const locked = planLock('knowledge')
+  if (locked) return locked
+
   try {
     const { supabase, accountId } = await requireRole('admin')
     const { id } = await params

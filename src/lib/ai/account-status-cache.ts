@@ -1,3 +1,5 @@
+import { hasFeature } from '@/lib/plan'
+
 export interface AiAccountStatus {
   autoReplyOn: boolean
   /** Auto-reply is on and the office-hours schedule lets it run now. */
@@ -22,6 +24,7 @@ export async function fetchAiAccountStatus(
   fetchImpl: typeof fetch = fetch,
   now: () => number = Date.now,
 ): Promise<AiAccountStatus> {
+  if (!hasFeature('aiAssistant')) return OFF
   const cached = statusCache.get(accountId)
   if (cached && cached.expiresAt > now()) return cached.status
   try {

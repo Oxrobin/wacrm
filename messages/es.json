@@ -3214,5 +3214,25 @@
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
     }
+  },
+  "Plan": {
+    "title": "Mejora tu plan",
+    "locked": "Tu plan actual no incluye: {feature}. Mejora tu plan para usarlo.",
+    "menuNote": "Mejora tu plan para usar: {features}",
+    "separator": ", ",
+    "composerNote": "Mejora tu plan para usar la traducción y los borradores de IA",
+    "teamFull": "Tu plan permite hasta {limit} miembros en el equipo, incluidas las invitaciones pendientes. Mejora tu plan para agregar más.",
+    "teamSeats": "{used} de {limit} lugares del equipo en uso, incluidas las invitaciones pendientes",
+    "teamFullJoin": "Este equipo está completo. Pide al administrador que mejore el plan.",
+    "features": {
+      "aiAssistant": "Asistente de IA",
+      "translation": "Traducción de chats",
+      "aiDrafts": "Borradores de IA",
+      "knowledge": "Base de conocimiento",
+      "broadcasts": "Difusiones",
+      "autoReply": "Respuesta automática de IA y horario de atención",
+      "automations": "Automatizaciones",
+      "flows": "Flujos"
+    }
   }
 }

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { parsePlan, PLANS } from "./src/lib/plan";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -62,6 +63,11 @@ const SECURITY_HEADERS = [
     ].join("; "),
   },
 ] as const;
+
+// A typo must not quietly hand out a different plan.
+if (!parsePlan(process.env.NEXT_PUBLIC_PLAN)) {
+  throw new Error(`NEXT_PUBLIC_PLAN must be one of: ${PLANS.join(", ")}`);
+}
 
 const APP_LOCALE = ["en", "pt", "es", "ko", "zh"].includes(process.env.NEXT_PUBLIC_APP_LOCALE ?? "")
   ? (process.env.NEXT_PUBLIC_APP_LOCALE as string)
