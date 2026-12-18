@@ -49,8 +49,10 @@ export function PipelineCard({
         <CardAction>
           {pipelines.length > 1 ? (
             <Select value={pipelineId ?? ''} onValueChange={(v) => setChosen(String(v))}>
-              <SelectTrigger size="sm" className="max-w-40" aria-label={t('choosePipeline')}>
-                <SelectValue>{pipelineName}</SelectValue>
+              <SelectTrigger size="sm" className="max-w-52" title={pipelineName} aria-label={t('choosePipeline')}>
+                <SelectValue>
+                  <span className="truncate">{pipelineName}</span>
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {pipelines.map((p) => (
@@ -77,7 +79,7 @@ export function PipelineCard({
             {stages.map((s) => (
               <li key={s.id} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
                 <div className="min-w-0">
-                  <p className="truncate text-foreground">{s.name}</p>
+                  <p title={s.name} className="line-clamp-2 wrap-anywhere text-foreground">{s.name}</p>
                   <p className="text-xs text-muted-foreground">{t('deals', { count: s.dealCount })}</p>
                 </div>
                 <div className="h-4 rounded bg-muted">

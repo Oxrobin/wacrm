@@ -282,7 +282,7 @@ export default function NotificationsPage() {
                       )}
                     </div>
                     {copy.body && (
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      <p className="mt-0.5 text-xs wrap-anywhere text-muted-foreground">
                         {copy.body}
                       </p>
                     )}

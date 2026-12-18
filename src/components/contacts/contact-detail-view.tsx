@@ -377,7 +377,7 @@ export function ContactDetailView({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="bg-popover border-border text-popover-foreground sm:max-w-lg w-full p-0"
+        className="bg-popover border-border text-popover-foreground data-[side=right]:w-full data-[side=right]:sm:max-w-lg p-0"
       >
         {loading || !contact ? (
           <div className="flex items-center justify-center h-full">
@@ -386,7 +386,7 @@ export function ContactDetailView({
         ) : (
           <div className="flex flex-col h-full">
             {/* Header */}
-            <SheetHeader className="p-4 border-b border-border/50">
+            <SheetHeader className="p-4 pr-12 border-b border-border/50">
               <div className="flex items-center gap-3">
                 <Avatar className="size-12 bg-muted border border-border">
                   <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
@@ -394,7 +394,7 @@ export function ContactDetailView({
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1 min-w-0">
-                  <SheetTitle className="text-popover-foreground truncate">
+                  <SheetTitle className="text-popover-foreground wrap-anywhere">
                     {contact.name || t('unnamed')}
                   </SheetTitle>
                   <SheetDescription className="text-muted-foreground text-xs mt-0.5">
@@ -415,14 +415,14 @@ export function ContactDetailView({
                     </button>
                     {contact.email && (
                       <span className="flex items-center gap-1">
-                        <Mail className="size-3" />
-                        {contact.email}
+                        <Mail className="size-3 shrink-0" />
+                        <span className="min-w-0 wrap-anywhere">{contact.email}</span>
                       </span>
                     )}
                     {contact.company && (
                       <span className="flex items-center gap-1">
-                        <Building2 className="size-3" />
-                        {contact.company}
+                        <Building2 className="size-3 shrink-0" />
+                        <span className="min-w-0 wrap-anywhere">{contact.company}</span>
                       </span>
                     )}
                   </div>
@@ -451,7 +451,7 @@ export function ContactDetailView({
 
             {/* Tabs */}
             <Tabs defaultValue="details" className="flex-1 flex flex-col min-h-0">
-              <TabsList className="bg-muted/50 border-b border-border mx-4 mt-3">
+              <TabsList className="bg-muted/50 border-b border-border mx-4 mt-3 max-w-[calc(100%-2rem)] justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
                 <TabsTrigger
                   value="details"
                   className="data-active:bg-muted data-active:text-primary text-muted-foreground"

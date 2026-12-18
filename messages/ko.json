@@ -2301,7 +2301,9 @@
         "office_hours": "Now: within office hours, so your team replies",
         "team_online": "Now: within office hours and a teammate is online, so your team replies",
         "team_offline": "Now: within office hours but no teammate is online, so the AI will reply"
-      }
+      },
+      "timeHour": "{label}, hour",
+      "timeMinute": "{label}, minute"
     },
     "aiKnowledge": {
       "loadFailed": "지식베이스를 불러오지 못했습니다",

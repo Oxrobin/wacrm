@@ -124,7 +124,10 @@ export function MessageVolumeCard({ data }: { data: DashboardOverview | null }) 
                 categories={[incomingLabel, outgoingLabel]}
                 colors={['teal', 'violet']}
                 type="stacked"
-                yAxisWidth={36}
+                yAxisWidth={axisWidth(
+                  Math.max(0, ...series.map((s) => s.incoming + s.outgoing)),
+                  format.number,
+                )}
                 legendPosition="right"
                 valueFormatter={(v) => format.number(v)}
               />
@@ -135,7 +138,7 @@ export function MessageVolumeCard({ data }: { data: DashboardOverview | null }) 
                 index="label"
                 categories={[averageLabel]}
                 colors={['teal']}
-                yAxisWidth={36}
+                yAxisWidth={axisWidth(Math.max(0, ...(data?.volume.hourly ?? [])), format.number)}
                 showLegend={false}
                 valueFormatter={(v) => format.number(v, { maximumFractionDigits: 1 })}
               />
@@ -145,6 +148,11 @@ export function MessageVolumeCard({ data }: { data: DashboardOverview | null }) 
       </CardContent>
     </Card>
   )
+}
+
+/** Room for the longest label: the top tick can be a bit above the maximum. */
+function axisWidth(max: number, formatNumber: (n: number) => string): number {
+  return Math.max(36, formatNumber(Math.ceil(max * 1.3)).length * 8 + 12)
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

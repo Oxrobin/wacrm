@@ -191,6 +191,7 @@ export function ApiKeysSettings() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span
+                          title={k.name}
                           className={`truncate text-sm font-medium ${
                             inactive
                               ? 'text-muted-foreground line-through'

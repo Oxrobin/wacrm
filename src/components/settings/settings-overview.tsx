@@ -230,11 +230,11 @@ export function SettingsOverview({
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-base font-semibold text-foreground">
+          <div title={displayName} className="truncate text-base font-semibold text-foreground">
             {displayName}
           </div>
           {profile?.email ? (
-            <div className="truncate text-sm text-muted-foreground">
+            <div title={profile.email} className="truncate text-sm text-muted-foreground">
               {profile.email}
             </div>
           ) : null}

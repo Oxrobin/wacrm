@@ -318,12 +318,12 @@ export function ConversationList({
                     onCheckedChange={() => toggleTag(t.id)}
                     className="text-sm text-popover-foreground"
                   >
-                    <span className="flex items-center gap-2">
+                    <span className="flex min-w-0 items-center gap-2">
                       <span
                         className="h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: t.color }}
                       />
-                      <span className="truncate">{t.name}</span>
+                      <span className="min-w-0 wrap-anywhere">{t.name}</span>
                     </span>
                   </DropdownMenuCheckboxItem>
                 ))}
@@ -370,7 +370,7 @@ export function ConversationList({
                         : "text-popover-foreground"
                     )}
                   >
-                    <span className="truncate">{co}</span>
+                    <span className="min-w-0 wrap-anywhere">{co}</span>
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -392,7 +392,7 @@ export function ConversationList({
                     className="h-1.5 w-1.5 shrink-0 rounded-full"
                     style={{ backgroundColor: tag?.color ?? "var(--muted-foreground)" }}
                   />
-                  <span className="max-w-24 truncate">{tag?.name ?? t("tags")}</span>
+                  <span className="max-w-24 truncate" title={tag?.name}>{tag?.name ?? t("tags")}</span>
                   <X className="h-3 w-3" />
                 </button>
               );
@@ -402,7 +402,7 @@ export function ConversationList({
                 onClick={() => setSelectedCompany(null)}
                 className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-foreground hover:bg-muted/70"
               >
-                <span className="max-w-24 truncate">{selectedCompany}</span>
+                <span className="max-w-24 truncate" title={selectedCompany}>{selectedCompany}</span>
                 <X className="h-3 w-3" />
               </button>
             )}
@@ -502,7 +502,10 @@ function ConversationItem({
       {/* Content */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
+          <span
+            title={displayName}
+            className="truncate text-sm font-medium text-foreground"
+          >
             {displayName}
           </span>
           <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>

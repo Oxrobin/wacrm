@@ -345,10 +345,16 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">
+                <p
+                  title={profile?.full_name ?? undefined}
+                  className="truncate text-sm font-medium text-foreground"
+                >
                   {profile?.full_name ?? t("defaultUser")}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p
+                  title={profile?.email}
+                  className="truncate text-xs text-muted-foreground"
+                >
                   {profile?.email ?? ""}
                 </p>
               </div>

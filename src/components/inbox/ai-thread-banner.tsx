@@ -112,7 +112,7 @@ export function AiThreadBanner({
         <div className="min-w-0 flex-1">
           <p className="font-medium text-foreground">{t("pausedTitle")}</p>
           {handoffSummary && (
-            <p className="truncate text-muted-foreground" title={handoffSummary}>
+            <p className="line-clamp-3 text-muted-foreground" title={handoffSummary}>
               {handoffSummary}
             </p>
           )}

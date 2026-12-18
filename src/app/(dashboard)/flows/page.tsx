@@ -381,7 +381,7 @@ function FlowCard({
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Workflow className="h-4 w-4 shrink-0 text-primary" />
-          <h3 className="truncate text-sm font-semibold text-foreground">
+          <h3 title={flow.name} className="truncate text-sm font-semibold text-foreground">
             {flow.name}
           </h3>
         </div>

@@ -1141,7 +1141,9 @@
         "office_hours": "当前：办公时间内，由您的团队回复",
         "team_online": "当前：办公时间内且有同事在线，由您的团队回复",
         "team_offline": "当前：办公时间内但没有同事在线，AI 会回复"
-      }
+      },
+      "timeHour": "{label}，小时",
+      "timeMinute": "{label}，分钟"
     }
   },
   "Api": {

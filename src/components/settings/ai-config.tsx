@@ -400,7 +400,7 @@ export function AiConfig() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="ai-embeddings-key">
+              <Label htmlFor="ai-embeddings-key" className="flex-wrap gap-y-0.5">
                 {t('embeddingsKey')}{' '}
                 <span className="font-normal text-muted-foreground">
                   {t('optionalSemanticSearch')}

@@ -702,7 +702,7 @@ export function MessageComposer({
   // ---- Render --------------------------------------------------------
 
   return (
-    <div className="border-t border-border bg-card p-3">
+    <div className="@container border-t border-border bg-card p-3">
       {replyTo && (
         <div className="mb-2">
           <ReplyQuote
@@ -834,8 +834,8 @@ export function MessageComposer({
         <div className="flex flex-wrap items-end gap-2">
           {/* Action buttons. On mobile this group wraps to its own row
               below the textarea (basis-full + order-2) so the input gets
-              the full width; on sm+ it sits inline before the textarea. */}
-          <div className="order-2 flex basis-full items-end gap-2 sm:order-1 sm:basis-auto">
+              the full width; in a wide thread it sits inline before it. */}
+          <div className="order-2 flex basis-full items-end gap-2 @lg:order-1 @lg:basis-auto">
           {/* Attach menu — photo / video / document / voice. */}
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -952,7 +952,7 @@ export function MessageComposer({
             // The placeholder text also surfaces the read-only state.
             title={readOnly ? t("readOnlyTitle") : undefined}
             className={cn(
-              "order-1 min-w-0 flex-1 resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50 sm:order-2",
+              "order-1 min-w-0 flex-1 resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors placeholder:text-xs focus:border-primary/50 @lg:order-2 @lg:placeholder:text-sm",
               (sessionExpired || readOnly) && "cursor-not-allowed opacity-50"
             )}
           />
@@ -963,7 +963,7 @@ export function MessageComposer({
             gateReason={tGate("reasons.sendMessages")}
             disabled={!text.trim() || sessionExpired || sending || !!preview}
             onClick={handleSend}
-            className="order-1 h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40 sm:order-3"
+            className="order-1 h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40 @lg:order-3"
           >
             <Send className="h-4 w-4" />
           </GatedButton>
@@ -974,10 +974,10 @@ export function MessageComposer({
           `items-end` buttons below the textarea. Indented to line up
           under the textarea left edge. */}
       {!draft && !recording && (
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pl-1 sm:pl-[5.5rem]">
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pl-1 @lg:pl-[5.5rem]">
           <p className="text-[10px] text-muted-foreground">{t("draftHint")}</p>
           {translation && !inputsDisabled && (
-            <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground">
+            <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[11px] whitespace-nowrap text-muted-foreground">
               <Switch
                 checked={translateOn}
                 onCheckedChange={(on) => {

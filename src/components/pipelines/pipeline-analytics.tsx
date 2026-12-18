@@ -179,7 +179,7 @@ function Metric({
           </TooltipContent>
         </Tooltip>
       </div>
-      <p className="mt-1 text-base font-semibold text-foreground">{value}</p>
+      <p className="mt-1 text-base font-semibold wrap-anywhere text-foreground">{value}</p>
     </div>
   );
 }

@@ -39,7 +39,7 @@ function HealthRow({ label, status, tone }: { label: ReactNode; status: string; 
   const Icon = STATUS_ICON[tone]
   return (
     <li className="flex items-center justify-between gap-3 py-2 text-sm">
-      <span className="min-w-0 truncate text-foreground">{label}</span>
+      <span className="min-w-0 wrap-anywhere text-foreground">{label}</span>
       <span className={cn('inline-flex shrink-0 items-center gap-1 text-xs font-medium', STATUS_CLASS[tone])}>
         <Icon className="size-3.5" aria-hidden />
         {status}
@@ -81,7 +81,7 @@ export function CampaignsCard({ data }: { data: DashboardOverview | null }) {
                 className="block rounded-lg pb-3 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="truncate font-medium text-foreground">{b.name}</span>
+                  <span title={b.name} className="truncate font-medium text-foreground">{b.name}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {t('sentAt', {
                       date: format.dateTime(new Date(b.at), { day: 'numeric', month: 'short' }),

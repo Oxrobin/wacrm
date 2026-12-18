@@ -34,6 +34,11 @@ const CONTACT_PANEL_STORAGE_KEY = "wacrm:inbox:contact-panel-open";
 // the wrapper's breakpoint so the two can't quietly drift apart.
 const CONTACT_PANEL_MEDIA_QUERY = "(min-width: 64rem)";
 
+// The width at which list, thread and contact panel all fit side by side.
+// Below it the thread would be squeezed to under 200px, so the panel starts
+// closed and takes the conversation list's place while it is open.
+const THREE_COLUMN_MEDIA_QUERY = "(min-width: 80rem)";
+
 // `useSearchParams` (the `?c=<id>` deep link below) requires a Suspense
 // boundary or the production build bails to CSR and errors out. Thin
 // wrapper supplies it; the inner component holds all the inbox state.
@@ -99,16 +104,31 @@ function InboxPageInner() {
    * reconciles after mount, for the same hydration reason as the flag above.
    */
   const [panelFits, setPanelFits] = useState(true);
+  const [threeColumns, setThreeColumns] = useState(true);
+  // Not persisted: it is a temporary view, not the agent's preference.
+  const [narrowPanelOpen, setNarrowPanelOpen] = useState(false);
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia(CONTACT_PANEL_MEDIA_QUERY);
-    const apply = () => setPanelFits(mq.matches);
+    const fits = window.matchMedia(CONTACT_PANEL_MEDIA_QUERY);
+    const roomy = window.matchMedia(THREE_COLUMN_MEDIA_QUERY);
+    const apply = () => {
+      setPanelFits(fits.matches);
+      setThreeColumns(roomy.matches);
+    };
     apply();
-    mq.addEventListener?.("change", apply);
-    return () => mq.removeEventListener?.("change", apply);
+    fits.addEventListener?.("change", apply);
+    roomy.addEventListener?.("change", apply);
+    return () => {
+      fits.removeEventListener?.("change", apply);
+      roomy.removeEventListener?.("change", apply);
+    };
   }, []);
 
   const handleToggleContactPanel = useCallback(() => {
+    if (!threeColumns) {
+      setNarrowPanelOpen((prev) => !prev);
+      return;
+    }
     setContactPanelOpen((prev) => {
       const next = !prev;
       try {
@@ -118,7 +138,11 @@ function InboxPageInner() {
       }
       return next;
     });
-  }, []);
+  }, [threeColumns]);
+
+  const panelVisible =
+    panelFits &&
+    (threeColumns ? contactPanelOpen : narrowPanelOpen && activeConversation !== null);
 
   // Fire the deep-link auto-select exactly once per URL — subsequent
   // list refreshes (realtime, manual refetch) must not snap the user
@@ -639,7 +663,11 @@ function InboxPageInner() {
         <div
           className={cn(
             "flex h-full min-w-0 flex-1 lg:flex-none",
-            hasActiveConv ? "hidden lg:flex" : "flex",
+            hasActiveConv
+              ? panelVisible && !threeColumns
+                ? "hidden"
+                : "hidden lg:flex"
+              : "flex",
           )}
         >
           <ConversationList
@@ -682,7 +710,7 @@ function InboxPageInner() {
             onBack={handleCloseConversation}
             resyncToken={resyncToken}
             onRefresh={handleManualRefresh}
-            contactPanelOpen={contactPanelOpen}
+            contactPanelOpen={panelVisible}
             onToggleContactPanel={handleToggleContactPanel}
           />
         </div>
@@ -691,7 +719,7 @@ function InboxPageInner() {
             agent hasn't collapsed it via the thread-header toggle (#258).
             Below `lg` it isn't rendered at all (`panelFits`), so the
             toggle — which is itself desktop-only — never affects it. */}
-        {contactPanelOpen && panelFits && (
+        {panelVisible && (
           <div className="hidden lg:block">
             <ContactSidebar contact={activeContact} />
           </div>

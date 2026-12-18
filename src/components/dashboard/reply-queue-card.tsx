@@ -77,7 +77,7 @@ export function ReplyQueueCard({ data, now }: { data: DashboardOverview | null; 
                       <AvatarFallback className="text-xs">{initialsOf(name)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">{name}</p>
+                      <p title={name} className="truncate text-sm font-medium text-foreground">{name}</p>
                       <p className="truncate text-xs text-muted-foreground">{q.preview || t('noPreview')}</p>
                       {windowLeft > 0 && windowLeft <= WINDOW_WARNING_MINUTES ? (
                         <Badge variant="outline" className="mt-1 border-status-serious/40 text-status-serious">
@@ -89,7 +89,7 @@ export function ReplyQueueCard({ data, now }: { data: DashboardOverview | null; 
                         </Badge>
                       ) : null}
                     </div>
-                    <div className="text-right">
+                    <div className="max-w-28 text-right">
                       <p
                         className={cn(
                           'text-sm font-semibold tabular-nums',
@@ -98,7 +98,7 @@ export function ReplyQueueCard({ data, now }: { data: DashboardOverview | null; 
                       >
                         {formatDuration(waited)}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">
+                      <p title={assignee ?? undefined} className="truncate text-xs text-muted-foreground">
                         {assignee ?? (q.assignedAgentId ? t('assigned') : t('unassigned'))}
                       </p>
                     </div>

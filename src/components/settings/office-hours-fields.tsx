@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Clock } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -21,6 +20,7 @@ import {
   type OfficeDay,
 } from '@/lib/ai/office-hours';
 import { listTimeZones } from '@/lib/automations/time-of-day';
+import { TimeSelect } from './time-select';
 
 /** Monday first, as indexes into the Sunday-first stored array. */
 const DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -60,7 +60,10 @@ export function OfficeHoursFields({
           }
           disabled={disabled}
         >
-          <SelectTrigger id="ai-reply-mode" className="w-full">
+          <SelectTrigger
+            id="ai-reply-mode"
+            className="w-full whitespace-normal data-[size=default]:h-auto data-[size=default]:min-h-8 data-[size=default]:py-1 *:data-[slot=select-value]:line-clamp-none"
+          >
             <SelectValue>
               {(v: AutoReplyMode) => t(`replyModes.${v}`)}
             </SelectValue>
@@ -122,23 +125,19 @@ export function OfficeHoursFields({
                   />
                   <span className="w-24 text-foreground">{name}</span>
                   {hours.open ? (
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="time"
+                    <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+                      <TimeSelect
                         value={hours.start}
-                        onChange={(e) => setDay(day, { start: e.target.value })}
+                        onChange={(start) => setDay(day, { start })}
                         disabled={disabled}
-                        aria-label={t('opensAt', { day: name })}
-                        className="w-36 shrink-0"
+                        label={t('opensAt', { day: name })}
                       />
                       <span className="text-muted-foreground">–</span>
-                      <Input
-                        type="time"
+                      <TimeSelect
                         value={hours.end}
-                        onChange={(e) => setDay(day, { end: e.target.value })}
+                        onChange={(end) => setDay(day, { end })}
                         disabled={disabled}
-                        aria-label={t('closesAt', { day: name })}
-                        className="w-36 shrink-0"
+                        label={t('closesAt', { day: name })}
                       />
                     </div>
                   ) : (

@@ -217,8 +217,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
 
             {contact.email && (
               <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground">
-                <Mail className="h-4 w-4 text-muted-foreground" />
-                <span className="truncate">{contact.email}</span>
+                <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 wrap-anywhere">{contact.email}</span>
               </div>
             )}
           </div>
@@ -266,7 +266,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                               className="h-2 w-2 shrink-0 rounded-full"
                               style={{ backgroundColor: tag.color }}
                             />
-                            <span className="truncate">{tag.name}</span>
+                            <span className="min-w-0 wrap-anywhere">{tag.name}</span>
                           </DropdownMenuCheckboxItem>
                         ))
                       )}

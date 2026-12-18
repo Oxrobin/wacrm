@@ -383,7 +383,10 @@ export function MembersTab() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium text-foreground">
+                        <span
+                          title={member.full_name || undefined}
+                          className="truncate text-sm font-medium text-foreground"
+                        >
                           {member.full_name || t('unnamed')}
                         </span>
                         {isSelf && (
@@ -393,7 +396,10 @@ export function MembersTab() {
                         )}
                       </div>
                       {member.email && (
-                        <p className="truncate text-xs text-muted-foreground">
+                        <p
+                          title={member.email}
+                          className="truncate text-xs text-muted-foreground"
+                        >
                           {member.email}
                         </p>
                       )}
@@ -402,7 +408,7 @@ export function MembersTab() {
 
                   {/* Joined date stays desktop-only. The mobile row's
                       vertical density makes the joined date noise. */}
-                  <div className="hidden sm:block text-right text-xs text-muted-foreground">
+                  <div className="hidden sm:block lg:hidden xl:block text-right text-xs text-muted-foreground">
                     {t('joined', { date: fmtDate(member.joined_at) })}
                   </div>
 

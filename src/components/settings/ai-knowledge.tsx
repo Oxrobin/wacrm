@@ -208,7 +208,7 @@ export function AiKnowledgeCard({
                     key={doc.id}
                     className="flex items-center justify-between gap-2 px-3 py-2"
                   >
-                    <span className="min-w-0 truncate text-sm text-foreground">
+                    <span className="min-w-0 text-sm wrap-anywhere text-foreground">
                       {doc.title}
                     </span>
                     {canEdit && (

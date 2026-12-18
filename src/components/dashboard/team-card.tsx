@@ -67,21 +67,21 @@ export function TeamCard({ data, now }: { data: DashboardOverview | null; now: n
                 const name = m.name || t('teammate')
                 return (
                   <TableRow key={m.userId}>
-                    <TableCell>
+                    <TableCell className="whitespace-normal">
                       <div className="flex min-w-0 items-center gap-2">
                         <Avatar size="sm">
                           {m.avatarUrl ? <AvatarImage src={m.avatarUrl} alt="" /> : null}
                           <AvatarFallback className="text-[10px]">{initialsOf(name)}</AvatarFallback>
                           <AvatarBadge className={PRESENCE_CLASS[presence]} />
                         </Avatar>
-                        <span className="truncate">{name}</span>
+                        <span className="min-w-0 wrap-anywhere">{name}</span>
                         <span className="sr-only">{t(`presence.${presence}`)}</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       <span className="inline-flex items-center gap-2">
                         {format.number(m.open)}
-                        <span className="hidden h-1.5 w-10 overflow-hidden rounded-full bg-muted sm:inline-block">
+                        <span className="hidden h-1.5 w-10 overflow-hidden rounded-full bg-muted sm:inline-block lg:hidden xl:inline-block">
                           <span
                             className="block h-full rounded-full bg-foreground/60"
                             style={{ width: `${(m.open / maxOpen) * 100}%` }}
