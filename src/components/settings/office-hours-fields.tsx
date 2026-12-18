@@ -129,7 +129,7 @@ export function OfficeHoursFields({
                         onChange={(e) => setDay(day, { start: e.target.value })}
                         disabled={disabled}
                         aria-label={t('opensAt', { day: name })}
-                        className="w-28"
+                        className="w-36 shrink-0"
                       />
                       <span className="text-muted-foreground">–</span>
                       <Input
@@ -138,7 +138,7 @@ export function OfficeHoursFields({
                         onChange={(e) => setDay(day, { end: e.target.value })}
                         disabled={disabled}
                         aria-label={t('closesAt', { day: name })}
-                        className="w-28"
+                        className="w-36 shrink-0"
                       />
                     </div>
                   ) : (
