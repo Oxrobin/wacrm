@@ -177,6 +177,16 @@ export async function dispatchInboundToAiReply(
       accountId,
       config,
       latestUserMessage(messages),
+      undefined,
+      (usage) =>
+        void logAiUsage(db, {
+          accountId,
+          conversationId,
+          mode: 'translate',
+          provider: config.provider,
+          model: config.model,
+          usage,
+        }),
     )
 
     const systemPrompt = buildSystemPrompt({

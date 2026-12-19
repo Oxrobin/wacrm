@@ -30,13 +30,21 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/translate";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
-import { isTeamFull } from "@/lib/account/team-limit";
+import { isTeamFull, TEAM_FULL_SQLSTATE } from "@/lib/account/team-limit";
 import { teamLimit } from "@/lib/plan";
 
 const t = getT("Api");
 const tPlan = getT("Plan");
 
+function teamFullResponse(): NextResponse {
+  return NextResponse.json(
+    { error: tPlan("teamFullJoin"), code: "plan_required" },
+    { status: 403 },
+  );
+}
+
 function rpcErrorToResponse(err: PostgrestError): NextResponse {
+  if (err.code === TEAM_FULL_SQLSTATE) return teamFullResponse();
   if (err.code === "42501") {
     return NextResponse.json({ error: err.message }, { status: 401 });
   }
@@ -95,10 +103,7 @@ export async function POST(
       if (inviteError) throw inviteError;
       // An unknown token falls through to the RPC's own error.
       if (invite && (await isTeamFull(admin, invite.account_id, { countPending: false }))) {
-        return NextResponse.json(
-          { error: tPlan("teamFullJoin"), code: "plan_required" },
-          { status: 403 },
-        );
+        return teamFullResponse();
       }
     } catch (err) {
       console.error("[redeem] team limit check failed:", err);

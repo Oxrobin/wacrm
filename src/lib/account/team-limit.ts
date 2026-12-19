@@ -34,3 +34,23 @@ export async function isTeamFull(
   }
   return used >= limit
 }
+
+/** Raised by the triggers in migration 075 when the team is full. */
+export const TEAM_FULL_SQLSTATE = 'PLN01'
+
+/**
+ * Tell the database this plan's limit; its triggers enforce it there.
+ * Never throws: the app must still start when the database is unreachable
+ * or migration 075 is missing, and the API checks the limit either way.
+ */
+export async function syncTeamLimit(getDb: () => SupabaseClient): Promise<void> {
+  try {
+    const { error } = await getDb()
+      .from('plan_limits')
+      .upsert({ id: true, team_limit: teamLimit() })
+      .abortSignal(AbortSignal.timeout(5000))
+    if (error) throw error
+  } catch (err) {
+    console.error('[plan] could not save the team limit (is migration 075 applied?):', err)
+  }
+}

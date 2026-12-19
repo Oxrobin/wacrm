@@ -1,17 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-const h = vi.hoisted(() => ({ embedTexts: vi.fn() }))
+const h = vi.hoisted(() => ({ embedTexts: vi.fn(), english: vi.fn() }))
+vi.mock('./search-query', () => ({ englishSearchQuery: h.english }))
 vi.mock('./embeddings', () => ({
   embedTexts: h.embedTexts,
   toVectorLiteral: (v: number[]) => `[${v.join(',')}]`,
 }))
 
 import { retrieveKnowledge, ingestDocument } from './knowledge'
+import type { AiConfig } from './types'
+
+const KEYWORD = { embeddingsApiKey: null } as AiConfig
+const SEMANTIC = { embeddingsApiKey: 'sk-x' } as AiConfig
 
 interface FakeState {
   semantic: { id: string; content: string }[]
   fts: { id: string; content: string }[]
+  ftsByQuery: Record<string, { id: string; content: string }[]>
   chunkCount: number
   rpcCalls: string[]
   inserted: Record<string, unknown>[] | null
@@ -25,6 +31,7 @@ function makeDb() {
   const state: FakeState = {
     semantic: [],
     fts: [],
+    ftsByQuery: {},
     chunkCount: 5, // account has a non-empty KB by default
     rpcCalls: [],
     inserted: null,
@@ -34,8 +41,10 @@ function makeDb() {
     insertError: null,
   }
   const db = {
-    rpc: (name: string) => {
+    rpc: (name: string, args?: { p_query?: string }) => {
       state.rpcCalls.push(name)
+      const own = args?.p_query && state.ftsByQuery[args.p_query]
+      if (own) return Promise.resolve({ data: own, error: null })
       if (name === 'match_ai_knowledge_semantic')
         return Promise.resolve({ data: state.semantic, error: null })
       if (name === 'match_ai_knowledge_fts')
@@ -73,6 +82,8 @@ function makeDb() {
 }
 
 beforeEach(() => {
+  h.english.mockReset()
+  h.english.mockResolvedValue({ query: null, usage: null })
   h.embedTexts.mockReset()
   h.embedTexts.mockImplementation(async (_key: string, inputs: string[]) =>
     inputs.map((_, i) => [i, i]),
@@ -82,14 +93,14 @@ beforeEach(() => {
 describe('retrieveKnowledge', () => {
   it('returns [] for an empty query without touching the DB', async () => {
     const { db, state } = makeDb()
-    expect(await retrieveKnowledge(db, 'acct', { embeddingsApiKey: null }, '  ')).toEqual([])
+    expect(await retrieveKnowledge(db, 'acct', KEYWORD, '  ')).toEqual([])
     expect(state.rpcCalls).toEqual([])
   })
 
   it('short-circuits (no embed, no RPC) when the KB is empty', async () => {
     const { db, state } = makeDb()
     state.chunkCount = 0
-    const out = await retrieveKnowledge(db, 'acct', { embeddingsApiKey: 'sk-x' }, 'q')
+    const out = await retrieveKnowledge(db, 'acct', SEMANTIC, 'q')
     expect(out).toEqual([])
     expect(h.embedTexts).not.toHaveBeenCalled()
     expect(state.rpcCalls).toEqual([])
@@ -98,7 +109,7 @@ describe('retrieveKnowledge', () => {
   it('uses lexical FTS only when there is no embeddings key', async () => {
     const { db, state } = makeDb()
     state.fts = [{ id: 'f1', content: 'F1' }]
-    const out = await retrieveKnowledge(db, 'acct', { embeddingsApiKey: null }, 'q')
+    const out = await retrieveKnowledge(db, 'acct', KEYWORD, 'q')
     expect(out).toEqual(['F1'])
     expect(state.rpcCalls).toEqual(['match_ai_knowledge_fts'])
     expect(h.embedTexts).not.toHaveBeenCalled()
@@ -111,7 +122,7 @@ describe('retrieveKnowledge', () => {
       { id: 's2', content: 'S2' },
       { id: 's3', content: 'S3' },
     ]
-    const out = await retrieveKnowledge(db, 'acct', { embeddingsApiKey: 'sk-x' }, 'q', 3)
+    const out = await retrieveKnowledge(db, 'acct', SEMANTIC, 'q', 3)
     expect(out).toEqual(['S1', 'S2', 'S3'])
     expect(h.embedTexts).toHaveBeenCalledTimes(1)
     // Enough semantic hits → no FTS top-up.
@@ -128,12 +139,40 @@ describe('retrieveKnowledge', () => {
       { id: 's2', content: 'S2-dup' }, // dedup by id
       { id: 'f1', content: 'F1' },
     ]
-    const out = await retrieveKnowledge(db, 'acct', { embeddingsApiKey: 'sk-x' }, 'q', 3)
+    const out = await retrieveKnowledge(db, 'acct', SEMANTIC, 'q', 3)
     expect(out).toEqual(['S1', 'S2', 'F1'])
     expect(state.rpcCalls).toEqual([
       'match_ai_knowledge_semantic',
       'match_ai_knowledge_fts',
     ])
+  })
+
+  it('also searches with English keywords, taking turns between both', async () => {
+    const { db, state } = makeDb()
+    const usage = { promptTokens: 1, completionTokens: 1, totalTokens: 2 }
+    h.english.mockResolvedValue({ query: 'warehouse 9 m', usage })
+    const rows = (p: string) => [1, 2, 3].map((n) => ({ id: p + n, content: p + n }))
+    state.ftsByQuery = { 'almacén de 9 metros': rows('es'), 'warehouse 9 m': rows('en') }
+    const onUsage = vi.fn()
+    const out = await retrieveKnowledge(db, 'acct', KEYWORD, 'almacén de 9 metros', 3, onUsage)
+    expect(out).toEqual(['en1', 'es1', 'en2'])
+    expect(onUsage).toHaveBeenCalledWith(usage)
+  })
+
+  it('embeds both wordings in one call', async () => {
+    const { db, state } = makeDb()
+    h.english.mockResolvedValue({ query: 'warehouse', usage: null })
+    state.semantic = [{ id: 's1', content: 'S1' }]
+    await retrieveKnowledge(db, 'acct', SEMANTIC, 'almacén')
+    expect(h.embedTexts).toHaveBeenCalledTimes(1)
+    expect(h.embedTexts).toHaveBeenCalledWith('sk-x', ['warehouse', 'almacén'])
+  })
+
+  it('makes no AI call when the knowledge base is empty', async () => {
+    const { db, state } = makeDb()
+    state.chunkCount = 0
+    await retrieveKnowledge(db, 'acct', KEYWORD, 'almacén')
+    expect(h.english).not.toHaveBeenCalled()
   })
 })
 

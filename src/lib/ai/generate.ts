@@ -18,6 +18,8 @@ export interface GenerateArgs {
   messages: ChatMessage[]
   /** Overrides the default reply-length cap (translations can be longer). */
   maxOutputTokens?: number
+  /** Overrides the default provider timeout. */
+  timeoutMs?: number
 }
 
 /**
@@ -27,7 +29,7 @@ export interface GenerateArgs {
  */
 export async function generateReply(args: GenerateArgs): Promise<GenerateResult> {
   const { config, systemPrompt, messages } = args
-  const timeoutMs = aiRequestTimeoutMs()
+  const timeoutMs = args.timeoutMs ?? aiRequestTimeoutMs()
   const providerArgs = {
     apiKey: config.apiKey,
     model: config.model,

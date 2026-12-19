@@ -2285,7 +2285,7 @@
       "autoReply": "Responder automaticamente a mensagens recebidas",
       "autoReplyDesc": "O bot responde automaticamente a novas mensagens recebidas (apenas quando nenhum fluxo as trata e nenhum agente está atribuído). Transfere para um humano quando não consegue ajudar.",
       "maxAutoReplies": "Max AI replies before handoff",
-      "maxAutoRepliesDesc": "After this many bot replies in one chat, the next customer message gets the handoff message and a human takes over.",
+      "maxAutoRepliesDesc": "After this many bot replies in a row, the next customer message gets the handoff message and a human takes over. A human reply or \"Resume AI\" starts a new count.",
       "handoffTo": "Transferir para",
       "handoffToDesc": "Quando o bot não consegue ajudar — ou atinge o limite de respostas — ele pausa e encaminha a conversa para aqui, com uma breve nota do que aconteceu.",
       "handoffQueue": "Fila sem atribuição (qualquer agente pode assumir)",

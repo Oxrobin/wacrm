@@ -50,7 +50,7 @@ function escapeMarkers(text: string): string {
   return text.replace(/<{3,}/g, '<<').replace(/>{3,}/g, '>>')
 }
 
-function stripReasoning(raw: string): string {
+export function stripReasoning(raw: string): string {
   return raw.replace(/<think>[\s\S]*?<\/think>/gi, '')
 }
 

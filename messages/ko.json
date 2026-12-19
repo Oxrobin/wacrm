@@ -2285,7 +2285,7 @@
       "autoReply": "수신 메시지 자동 응답",
       "autoReplyDesc": "봇이 새 수신 메시지에 자동으로 응답합니다(플로우가 처리하지 않고 담당 상담원이 없는 경우에만). 도움을 줄 수 없으면 사람에게 인계합니다.",
       "maxAutoReplies": "Max AI replies before handoff",
-      "maxAutoRepliesDesc": "After this many bot replies in one chat, the next customer message gets the handoff message and a human takes over.",
+      "maxAutoRepliesDesc": "After this many bot replies in a row, the next customer message gets the handoff message and a human takes over. A human reply or \"Resume AI\" starts a new count.",
       "handoffTo": "인계 대상",
       "handoffToDesc": "봇이 도움을 줄 수 없거나 응답 한도에 도달하면 일시 중지하고 무슨 일이 있었는지 짧은 메모와 함께 이 대상에게 대화를 넘깁니다.",
       "handoffQueue": "미배정 대기열 (모든 상담원이 처리 가능)",

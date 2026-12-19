@@ -2285,7 +2285,7 @@
       "autoReply": "Auto-reply to inbound messages",
       "autoReplyDesc": "The bot answers new inbound messages automatically (only when no flow handles them and no agent is assigned). Hands off to a human when it can’t help.",
       "maxAutoReplies": "Max AI replies before handoff",
-      "maxAutoRepliesDesc": "After this many bot replies in one chat, the next customer message gets the handoff message and a human takes over.",
+      "maxAutoRepliesDesc": "After this many bot replies in a row, the next customer message gets the handoff message and a human takes over. A human reply or \"Resume AI\" starts a new count.",
       "handoffTo": "Hand off to",
       "handoffToDesc": "When the bot can’t help — or hits the reply cap — it pauses and routes the chat here, with a short note on what happened.",
       "handoffQueue": "Unassigned queue (any agent can pick it up)",

@@ -9,7 +9,7 @@ import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { latestUserMessage } from '@/lib/ai/query'
 import { logAiUsage } from '@/lib/ai/usage'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
-import { AiError } from '@/lib/ai/types'
+import { AiError, type AiUsage } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
 import { planLock } from '@/lib/plan-guard'
 
@@ -98,11 +98,14 @@ export async function POST(request: Request) {
 
     // Ground the draft in the account's knowledge base (best-effort —
     // returns [] when there's no KB or retrieval fails).
+    const searchUsage: (AiUsage | null)[] = []
     const knowledge = await retrieveKnowledge(
       supabase,
       accountId,
       config,
       latestUserMessage(messages),
+      undefined,
+      (usage) => searchUsage.push(usage),
     )
 
     const systemPrompt = buildSystemPrompt({
@@ -120,14 +123,17 @@ export async function POST(request: Request) {
     //    if the service-role key is unset — that must not 500 the draft);
     after(async () => {
       try {
-        await logAiUsage(supabaseAdmin(), {
+        const entry = {
           accountId,
           conversationId,
-          mode: 'draft',
           provider: config.provider,
           model: config.model,
-          usage,
-        })
+        }
+        const db = supabaseAdmin()
+        await logAiUsage(db, { ...entry, mode: 'draft', usage })
+        for (const search of searchUsage) {
+          await logAiUsage(db, { ...entry, mode: 'translate', usage: search })
+        }
       } catch (logErr) {
         console.error('[ai/draft] usage log skipped:', logErr)
       }

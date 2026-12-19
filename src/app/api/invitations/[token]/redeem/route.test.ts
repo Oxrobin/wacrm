@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   invite: { account_id: 'team' } as { account_id: string } | null,
   full: vi.fn<() => Promise<boolean>>(),
-  rpc: vi.fn(async () => ({ data: 'team', error: null })),
+  rpc: vi.fn(
+    async (): Promise<{ data: string | null; error: { code: string } | null }> => ({
+      data: 'team',
+      error: null,
+    }),
+  ),
 }))
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -21,7 +26,10 @@ vi.mock('@/lib/flows/admin-client', () => ({
     }),
   }),
 }))
-vi.mock('@/lib/account/team-limit', () => ({ isTeamFull: h.full }))
+vi.mock('@/lib/account/team-limit', () => ({
+  isTeamFull: h.full,
+  TEAM_FULL_SQLSTATE: 'PLN01',
+}))
 
 import { POST } from './route'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
@@ -50,6 +58,14 @@ describe('redeeming an invitation on a plan with a team limit', () => {
   it('lets the person in when there is room', async () => {
     h.full.mockResolvedValue(false)
     expect((await redeem()).status).toBe(200)
+  })
+
+  it('reports a full team when the database refuses', async () => {
+    h.full.mockResolvedValue(false)
+    h.rpc.mockResolvedValueOnce({ data: null, error: { code: 'PLN01' } })
+    const res = await redeem()
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ code: 'plan_required' })
   })
 
   it('does not let anyone in when the check fails', async () => {

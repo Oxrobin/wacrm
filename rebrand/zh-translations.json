@@ -1121,7 +1121,7 @@
     },
     "aiConfig": {
       "maxAutoReplies": "转交人工前的 AI 回复上限",
-      "maxAutoRepliesDesc": "AI 在一个会话中回复达到此次数后，客户的下一条消息将收到转交消息，并由人工接手。",
+      "maxAutoRepliesDesc": "AI 连续回复达到此次数后，客户的下一条消息将收到转交消息，并由人工接手。人工回复或点击“恢复 AI”后会重新计数。",
       "handoffMessage": "转交消息",
       "handoffMessageDesc": "AI 转交人工时发送一次，并自动翻译成客户的语言。请保持简短。留空则使用默认内容。",
       "replyMode": "AI 回复时段",

@@ -33,7 +33,7 @@ import {
   RATE_LIMITS,
 } from "@/lib/rate-limit";
 import { getT } from "@/lib/i18n/translate";
-import { isTeamFull } from "@/lib/account/team-limit";
+import { isTeamFull, TEAM_FULL_SQLSTATE } from "@/lib/account/team-limit";
 import { teamLimit } from "@/lib/plan";
 
 const t = getT("Api");
@@ -170,6 +170,13 @@ export async function GET() {
   }
 }
 
+function teamFullResponse() {
+  return NextResponse.json(
+    { error: tPlan('teamFull', { limit: teamLimit() ?? 0 }), code: 'plan_required' },
+    { status: 403 },
+  );
+}
+
 export async function POST(request: Request) {
   try {
     const ctx = await requireRole("admin");
@@ -221,10 +228,7 @@ export async function POST(request: Request) {
     }
 
     if (await isTeamFull(ctx.supabase, ctx.accountId, { countPending: true })) {
-      return NextResponse.json(
-        { error: tPlan('teamFull', { limit: teamLimit() ?? 0 }), code: 'plan_required' },
-        { status: 403 },
-      );
+      return teamFullResponse();
     }
 
     const { token, hash } = generateInviteToken();
@@ -242,6 +246,7 @@ export async function POST(request: Request) {
       .select("id, role, label, expires_at, created_at")
       .single();
 
+    if (error?.code === TEAM_FULL_SQLSTATE) return teamFullResponse();
     if (error || !data) {
       console.error("[POST /api/account/invitations] insert error:", error);
       return NextResponse.json(
